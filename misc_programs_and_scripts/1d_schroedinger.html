@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1D Schrödinger Equation Solver</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #2b384e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .eq-badge {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .plot-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--panel-2);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+    }
+
+    button.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button.btn:hover {
+      background: #283548;
+      border-color: #475569;
+    }
+
+    button.btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    button.btn.primary {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    .inline-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 280px;
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .draw-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--accent);
+      color: #bae6fd;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      pointer-events: none;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .draw-banner.visible {
+      display: block;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .status-bar strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+      width: 100%;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .param-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+
+    .param-top span:last-child {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .formula-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .formula-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .formula-row input {
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.8rem;
+    }
+
+    .hint {
+      font-size: 0.73rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .error-msg {
+      font-size: 0.75rem;
+      color: var(--danger);
+      display: none;
+    }
+
+    .levels-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .level-item {
+      display: grid;
+      grid-template-columns: 16px 34px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.12s;
+    }
+
+    .level-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: #475569;
+    }
+
+    .level-item.selected {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .level-n {
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .level-e {
+      font-variant-numeric: tabular-nums;
+      color: #f1f5f9;
+    }
+
+    .level-stats {
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+
+    .tag {
+      font-size: 0.67rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tag.bound {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--good);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .tag.continuum {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    @media (max-width: 980px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 440px;
+      }
+      .sidebar {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>1D Schrödinger Equation Solver</h1>
+      <span class="eq-badge">−(ℏ²/2m) ψ″(x) + V(x)ψ(x) = E ψ(x) &nbsp;|&nbsp; ℏ = 1</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btnAnimate" title="Animate stationary phase or quantum beating between selected eigenstates">▶ Animate Time</button>
+      <button class="btn" id="btnExactRef" title="Compare against analytical formula if available">Analytical Info</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="plot-column">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <div class="segmented" id="displayModeGroup">
+            <button data-mode="psi" class="active">ψ(x)</button>
+            <button data-mode="prob">|ψ(x)|²</button>
+            <button data-mode="both">Both</button>
+          </div>
+          <button class="btn active" id="btnOffset">Offset at Eₙ</button>
+          <button class="btn" id="btnDrawMode">✎ Draw V(x)</button>
+          <button class="btn" id="btnSmoothDraw" style="display:none;">Smooth</button>
+        </div>
+        <div class="toolbar-group">
+          <label class="inline-label">
+            Scale
+            <input type="range" id="psiScale" min="0.2" max="4" step="0.05" value="1.0" style="width:85px;" />
+          </label>
+          <button class="btn" id="btnAutoY">Auto Fit Y</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="plotCanvas"></canvas>
+        <div class="draw-banner" id="drawBanner">
+          Click &amp; drag on the graph to sculpt V(x) — Shift+Drag flattens to 0
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div id="hoverReadout">
+          Hover plot for coordinates · Click an energy level line to toggle state
+        </div>
+        <div id="solverSummary">
+          Grid: <strong>—</strong> · Solve time: <strong>—</strong>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Potential V(x)</h2>
+          <button class="btn" id="btnToCustom" style="padding:3px 8px; font-size:0.74rem;">Edit Formula</button>
+        </div>
+        <select id="presetSelect"></select>
+        <div id="presetDesc" class="hint"></div>
+        <div id="paramsContainer"></div>
+
+        <div id="customFormulaBox" class="formula-box" style="display:none;">
+          <span class="field-label">Custom expression V(x) =</span>
+          <div class="formula-row">
+            <input type="text" id="formulaInput" value="0.5 * x^2" spellcheck="false" />
+            <button class="btn primary" id="btnApplyFormula" style="white-space:nowrap;">Apply</button>
+          </div>
+          <div class="error-msg" id="formulaError"></div>
+          <div class="hint">
+            Supports <code>x</code>, <code>^</code>, <code>sin</code>, <code>cos</code>, <code>exp</code>, <code>abs</code>, <code>sqrt</code>, <code>cosh</code>, <code>tanh</code>, <code>step(x)</code>, <code>rect(x, w)</code>, <code>gauss(x, s)</code>, ternary <code>a ? b : c</code>.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Energy Levels &amp; Wavefunctions</h2>
+          <div style="display:flex; gap:4px;">
+            <button class="btn" id="btnSelBound" style="padding:2px 7px; font-size:0.72rem;">Bound</button>
+            <button class="btn" id="btnSelTop4" style="padding:2px 7px; font-size:0.72rem;">First 4</button>
+            <button class="btn" id="btnSelNone" style="padding:2px 7px; font-size:0.72rem;">None</button>
+          </div>
+        </div>
+        <div class="levels-list" id="levelsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Domain &amp; Solver</h2>
+          <button class="btn" id="btnResetDomain" style="padding:2px 7px; font-size:0.72rem;">Preset Defaults</button>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="inputXMin">x min</label>
+            <input type="number" id="inputXMin" step="0.5" value="-6" />
+          </div>
+          <div>
+            <label class="field-label" for="inputXMax">x max</label>
+            <input type="number" id="inputXMax" step="0.5" value="6" />
+          </div>
+          <div>
+            <label class="field-label" for="inputN">Grid N</label>
+            <input type="number" id="inputN" min="60" max="500" step="20" value="240" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="inputMass">Mass m</label>
+            <input type="number" id="inputMass" min="0.05" max="20" step="0.1" value="1" />
+          </div>
+          <div>
+            <label class="field-label" for="inputMaxLevels">States to compute</label>
+            <input type="number" id="inputMaxLevels" min="1" max="30" step="1" value="12" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="inputYMin">View Y min (auto if blank)</label>
+            <input type="number" id="inputYMin" step="0.5" placeholder="Auto" />
+          </div>
+          <div>
+            <label class="field-label" for="inputYMax">View Y max (auto if blank)</label>
+            <input type="number" id="inputYMax" step="0.5" placeholder="Auto" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Palette & State
+    // =========================================================================
+    const COLORS = [
+      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa",
+      "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#c084fc",
+      "#4ade80", "#facc15", "#22d3ee", "#e879f9", "#fb923c"
+    ];
+
+    const PRESETS = [
+      {
+        id: "harmonic",
+        name: "Harmonic Oscillator",
+        desc: "Parabolic potential V(x) = ½ m ω² x². Exact levels: Eₙ = ω(n + ½).",
+        domain: [-6, 6],
+        N: 240,
+        params: [
+          { key: "omega", label: "Frequency ω", min: 0.2, max: 3.0, step: 0.05, val: 1.0 }
+        ],
+        fn: (x, p, m) => 0.5 * m * p.omega * p.omega * x * x,
+        formula: (p, m) => `0.5 * ${m} * ${p.omega}^2 * x^2`,
+        analytical: (p) => `E_n = ω(n + 1/2) = ${p.omega}·(n + 0.5) → 0.5, 1.5, 2.5, ...`
+      },
+      {
+        id: "inf_box",
+        name: "Infinite Square Well (Particle in a Box)",
+        desc: "Hard walls at ±L/2 (V = 0 inside). Exact levels: Eₙ = (n+1)² π² / (2 m L²).",
+        domain: [-3, 3],
+        N: 240,
+        params: [
+          { key: "L", label: "Box Width L", min: 1.0, max: 5.5, step: 0.1, val: 3.0 }
+        ],
+        fn: (x, p) => (Math.abs(x) <= p.L * 0.5 ? 0 : 1e5),
+        formula: (p) => `abs(x) <= ${p.L / 2} ? 0 : 100000`,
+        analytical: (p, m) => {
+          const e1 = (Math.PI * Math.PI) / (2 * m * p.L * p.L);
+          return `E_n = (n+1)² π²/(2mL²). Ground E₀ ≈ ${e1.toFixed(4)}, E₁ ≈ ${(4 * e1).toFixed(4)}, E₂ ≈ ${(9 * e1).toFixed(4)}`;
+        }
+      },
+      {
+        id: "finite_box",
+        name: "Finite Square Well",
+        desc: "Square well of depth V₀ and width L. Bound states occur for E < 0.",
+        domain: [-6, 6],
+        N: 260,
+        params: [
+          { key: "V0", label: "Depth V₀", min: 1, max: 30, step: 0.5, val: 10 },
+          { key: "L", label: "Width L", min: 0.8, max: 6, step: 0.1, val: 3.0 }
+        ],
+        fn: (x, p) => (Math.abs(x) <= p.L * 0.5 ? -p.V0 : 0),
+        formula: (p) => `abs(x) <= ${p.L / 2} ? -${p.V0} : 0`,
+        analytical: () => "Bound states (E < 0) satisfy transcendental tan(ka)/cot(ka) equations with exponential tails outside the well."
+      },
+      {
+        id: "coulomb_radial",
+        name: "Coulomb −1/r (3D Radial Hydrogen)",
+        desc: "Radial equation on r > 0 with ψ(0) = 0 and centrifugal barrier l(l+1)/(2mr²).",
+        domain: [0, 35],
+        N: 320,
+        params: [
+          { key: "Z", label: "Charge Z", min: 0.5, max: 3.0, step: 0.1, val: 1.0 },
+          { key: "l", label: "Angular Momentum l", min: 0, max: 3, step: 1, val: 0 }
+        ],
+        fn: (x, p, m) => {
+          const r = Math.max(x, 1e-6);
+          return -p.Z / r + (p.l * (p.l + 1)) / (2 * m * r * r);
+        },
+        formula: (p, m) => `-${p.Z}/x + ${p.l * (p.l + 1)}/(2*${m}*x^2)`,
+        analytical: (p, m) => {
+          const e1 = -(m * p.Z * p.Z) / 2;
+          return `E_n = −mZ²/(2(n+l+1)²) (l=${p.l}): ${[0,1,2,3].map(i => (e1 / Math.pow(i + p.l + 1, 2)).toFixed(4)).join(", ")}`;
+        }
+      },
+      {
+        id: "coulomb_soft",
+        name: "Softened 1D Coulomb (−Z / √(x² + a²))",
+        desc: "Symmetric 1D Coulomb-like well regularized at x = 0.",
+        domain: [-12, 12],
+        N: 260,
+        params: [
+          { key: "Z", label: "Strength Z", min: 0.5, max: 6, step: 0.2, val: 2.5 },
+          { key: "a", label: "Softening a", min: 0.15, max: 2.0, step: 0.05, val: 0.5 }
+        ],
+        fn: (x, p) => -p.Z / Math.sqrt(x * x + p.a * p.a),
+        formula: (p) => `-${p.Z} / sqrt(x^2 + ${p.a}^2)`,
+        analytical: () => "Parity eigenstates (even/odd) converging toward E = 0 from below."
+      },
+      {
+        id: "double_well",
+        name: "Symmetric Double Well",
+        desc: "Quartic double well V(x) = a x⁴ − b x² + b²/(4a). Exhibits tunneling splitting.",
+        domain: [-4.5, 4.5],
+        N: 240,
+        params: [
+          { key: "a", label: "Quartic a", min: 0.1, max: 1.0, step: 0.05, val: 0.25 },
+          { key: "b", label: "Barrier b", min: 0.5, max: 5.0, step: 0.1, val: 2.0 }
+        ],
+        fn: (x, p) => p.a * Math.pow(x, 4) - p.b * x * x + (p.b * p.b) / (4 * p.a),
+        formula: (p) => `${p.a}*x^4 - ${p.b}*x^2 + ${(p.b*p.b/(4*p.a)).toFixed(3)}`,
+        analytical: () => "Below the central barrier, pairs of even/odd states form closely spaced tunneling doublets."
+      },
+      {
+        id: "asym_double_well",
+        name: "Asymmetric Double Well",
+        desc: "Tilted double well showing wavefunction localization in one well.",
+        domain: [-4.5, 4.5],
+        N: 240,
+        params: [
+          { key: "b", label: "Barrier b", min: 0.5, max: 4.5, step: 0.1, val: 2.2 },
+          { key: "tilt", label: "Tilt c", min: -1.5, max: 1.5, step: 0.05, val: 0.35 }
+        ],
+        fn: (x, p) => 0.25 * Math.pow(x, 4) - p.b * x * x + p.tilt * x + (p.b * p.b),
+        formula: (p) => `0.25*x^4 - ${p.b}*x^2 + ${p.tilt}*x + ${(p.b*p.b).toFixed(2)}`,
+        analytical: () => "Breaking symmetry suppresses tunneling resonance and localizes low-lying states in separate wells."
+      },
+      {
+        id: "morse",
+        name: "Morse Potential (Molecular Bond)",
+        desc: "Anharmonic vibrational potential V(x) = Dₑ(1 − e^(−a(x−x₀)))² − Dₑ.",
+        domain: [-2.5, 10],
+        N: 260,
+        params: [
+          { key: "De", label: "Dissociation Dₑ", min: 2, max: 20, step: 0.5, val: 8 },
+          { key: "a", label: "Width param a", min: 0.3, max: 1.5, step: 0.05, val: 0.6 }
+        ],
+        fn: (x, p) => {
+          const term = 1 - Math.exp(-p.a * x);
+          return p.De * term * term - p.De;
+        },
+        formula: (p) => `${p.De}*(1 - exp(-${p.a}*x))^2 - ${p.De}`,
+        analytical: (p, m) => {
+          const w0 = p.a * Math.sqrt((2 * p.De) / m);
+          return `Exact finite bound spectrum: E_n = −Dₑ + ω₀(n+½) − (ω₀²/4Dₑ)(n+½)², ω₀ ≈ ${w0.toFixed(3)}.`;
+        }
+      },
+      {
+        id: "poschl_teller",
+        name: "Pöschl–Teller Well (−V₀ / cosh²(ax))",
+        desc: "Solvable reflectionless potential well.",
+        domain: [-6, 6],
+        N: 240,
+        params: [
+          { key: "V0", label: "Depth V₀", min: 1, max: 20, step: 0.5, val: 6 },
+          { key: "a", label: "Width a", min: 0.3, max: 2.0, step: 0.05, val: 1.0 }
+        ],
+        fn: (x, p) => -p.V0 / Math.pow(Math.cosh(p.a * x), 2),
+        formula: (p) => `-${p.V0} / cosh(${p.a}*x)^2`,
+        analytical: (p, m) => {
+          const lam = 0.5 * (Math.sqrt(1 + (8 * m * p.V0) / (p.a * p.a)) - 1);
+          return `λ ≈ ${lam.toFixed(3)}; bound levels E_n = −a²(λ − n)²/(2m) for n < λ.`;
+        }
+      },
+      {
+        id: "bouncer",
+        name: "Quantum Bouncer (Linear + Wall)",
+        desc: "Gravitational/linear potential V(x) = g x on x > 0 with hard wall at x = 0.",
+        domain: [0, 12],
+        N: 240,
+        params: [
+          { key: "g", label: "Slope g", min: 0.2, max: 4.0, step: 0.1, val: 1.0 }
+        ],
+        fn: (x, p) => p.g * x,
+        formula: (p) => `${p.g} * x`,
+        analytical: (p, m) => {
+          const scale = Math.pow((p.g * p.g) / (2 * m), 1 / 3);
+          const zeros = [2.3381, 4.0879, 5.5206, 6.7867];
+          return `Airy zeros: E_n = (g²/2m)^(1/3) |a_n| ≈ ${zeros.map(z => (z * scale).toFixed(3)).join(", ")}`;
+        }
+      },
+      {
+        id: "vee_well",
+        name: "V-Shaped Linear Well (k |x|)",
+        desc: "Symmetric linear confining potential.",
+        domain: [-6, 6],
+        N: 240,
+        params: [
+          { key: "k", label: "Slope k", min: 0.3, max: 4.0, step: 0.1, val: 1.5 }
+        ],
+        fn: (x, p) => p.k * Math.abs(x),
+        formula: (p) => `${p.k} * abs(x)`,
+        analytical: () => "Odd states match Quantum Bouncer Airy levels; even states satisfy Ai′(−E/scale) = 0."
+      },
+      {
+        id: "resonant",
+        name: "Double Barrier (Resonant Well)",
+        desc: "Well sandwiched between two Gaussian barriers, creating quasi-bound states.",
+        domain: [-8, 8],
+        N: 260,
+        params: [
+          { key: "h", label: "Barrier Height", min: 2, max: 18, step: 0.5, val: 9 },
+          { key: "sep", label: "Barrier Separation", min: 1.5, max: 5.0, step: 0.1, val: 3.0 }
+        ],
+        fn: (x, p) => {
+          const b1 = p.h * Math.exp(-Math.pow((x + p.sep * 0.5) / 0.45, 2));
+          const b2 = p.h * Math.exp(-Math.pow((x - p.sep * 0.5) / 0.45, 2));
+          return b1 + b2;
+        },
+        formula: (p) => `${p.h}*exp(-((x+${p.sep/2})/0.45)^2) + ${p.h}*exp(-((x-${p.sep/2})/0.45)^2)`,
+        analytical: () => "States trapped between the barriers show enhanced amplitude inside the central cavity."
+      },
+      {
+        id: "lattice",
+        name: "5-Well Finite Lattice (Miniband)",
+        desc: "Five coupled square wells demonstrating energy band formation.",
+        domain: [-9, 9],
+        N: 300,
+        params: [
+          { key: "V0", label: "Well Depth", min: 2, max: 20, step: 0.5, val: 9 },
+          { key: "spacing", label: "Period", min: 1.6, max: 3.0, step: 0.1, val: 2.2 }
+        ],
+        fn: (x, p) => {
+          for (let k = -2; k <= 2; k++) {
+            if (Math.abs(x - k * p.spacing) < 0.55) return -p.V0;
+          }
+          return 0;
+        },
+        formula: (p) => `sum of 5 square wells with depth ${p.V0} and period ${p.spacing}`,
+        analytical: () => "Five coupled wells split a single well's bound state into a 5-level energy band."
+      },
+      {
+        id: "custom",
+        name: "Custom Formula V(x)",
+        desc: "Enter any mathematical expression in x.",
+        domain: [-6, 6],
+        N: 240,
+        params: [],
+        fn: (x) => 0.5 * x * x,
+        formula: () => "0.5 * x^2",
+        analytical: () => "Arbitrary user-defined potential solved via finite-difference matrix diagonalization."
+      }
+    ];
+
+    const app = {
+      presetId: "harmonic",
+      paramValues: {},
+      xMin: -6,
+      xMax: 6,
+      N: 240,
+      mass: 1.0,
+      maxLevels: 12,
+      viewYMin: null,
+      viewYMax: null,
+      displayMode: "psi", // 'psi' | 'prob' | 'both'
+      offsetAtEnergy: true,
+      psiScale: 1.0,
+      drawMode: false,
+      isDrawing: false,
+      lastDrawIdx: null,
+      animateTime: false,
+      simTime: 0,
+      lastAnimFrame: 0,
+      customFn: null,
+      customVGrid: null, // used when drawing V(x) manually
+
+      // Solved data
+      xGrid: [],
+      vGrid: [],
+      dx: 0,
+      levels: [], // { n, E, psi, xMean, dxStd, bound }
+      selectedStates: new Set([0, 1, 2, 3]),
+      solveMs: 0,
+      hoverPos: null
+    };
+
+    // =========================================================================
+    // DOM References
+    // =========================================================================
+    const canvas = document.getElementById("plotCanvas");
+    const ctx = canvas.getContext("2d");
+    const presetSelect = document.getElementById("presetSelect");
+    const presetDesc = document.getElementById("presetDesc");
+    const paramsContainer = document.getElementById("paramsContainer");
+    const customFormulaBox = document.getElementById("customFormulaBox");
+    const formulaInput = document.getElementById("formulaInput");
+    const formulaError = document.getElementById("formulaError");
+    const levelsList = document.getElementById("levelsList");
+    const hoverReadout = document.getElementById("hoverReadout");
+    const solverSummary = document.getElementById("solverSummary");
+    const drawBanner = document.getElementById("drawBanner");
+
+    const inputXMin = document.getElementById("inputXMin");
+    const inputXMax = document.getElementById("inputXMax");
+    const inputN = document.getElementById("inputN");
+    const inputMass = document.getElementById("inputMass");
+    const inputMaxLevels = document.getElementById("inputMaxLevels");
+    const inputYMin = document.getElementById("inputYMin");
+    const inputYMax = document.getElementById("inputYMax");
+
+    // =========================================================================
+    // Safe Custom Math Expression Compiler
+    // =========================================================================
+    function compileFormula(exprStr) {
+      let s = exprStr.trim();
+      if (!s) throw new Error("Expression cannot be empty.");
+      s = s.replace(/\^/g, "**");
+
+      const allowedIds = new Set([
+        "x", "pi", "e",
+        "sin", "cos", "tan", "asin", "acos", "atan",
+        "sinh", "cosh", "tanh", "exp", "log", "ln",
+        "abs", "sqrt", "pow", "min", "max", "floor", "ceil", "round", "sign",
+        "step", "rect", "gauss"
+      ]);
+
+      const words = s.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
+      for (const w of words) {
+        if (!allowedIds.has(w)) {
+          throw new Error(`Unknown identifier: "${w}"`);
+        }
+      }
+
+      const fnBody = `
+        "use strict";
+        const pi = Math.PI, e = Math.E;
+        const { sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, abs, sqrt, pow, min, max, floor, ceil, round, sign } = Math;
+        const ln = Math.log;
+        const step = (v) => (v >= 0 ? 1 : 0);
+        const rect = (v, w = 1) => (abs(v) <= w * 0.5 ? 1 : 0);
+        const gauss = (v, s = 1) => exp(-(v * v) / (2 * s * s));
+        return (${s});
+      `;
+
+      const compiled = new Function("x", fnBody);
+      // Test evaluation
+      const testVal = compiled(0.123);
+      if (typeof testVal !== "number" || Number.isNaN(testVal)) {
+        throw new Error("Expression did not evaluate to a valid number.");
+      }
+      return compiled;
+    }
+
+    // =========================================================================
+    // 1D Schrödinger Tridiagonal Solver (Sturm Bisection + Inverse Iteration)
+    // =========================================================================
+    function countEigenvaluesBelow(d, t2, lambda) {
+      const N = d.length;
+      let count = 0;
+      let q = d[0] - lambda;
+      if (q < 0) count++;
+      for (let i = 1; i < N; i++) {
+        if (Math.abs(q) < 1e-30) q = q < 0 ? -1e-30 : 1e-30;
+        q = (d[i] - lambda) - t2 / q;
+        if (q < 0) count++;
+      }
+      return count;
+    }
+
+    // Solves tridiagonal system with partial pivoting:
+    // subdiagonal = -t, diagonal = d[i] - mu, superdiagonal = -t
+    function solveShiftedTridiagonal(d, t, mu, rhs) {
+      const N = d.length;
+      const a = new Float64Array(N); // subdiagonal
+      const b = new Float64Array(N); // diagonal
+      const c = new Float64Array(N); // superdiagonal
+      const f = new Float64Array(N); // fill-in superdiagonal 2
+      const y = new Float64Array(N);
+
+      for (let i = 0; i < N; i++) {
+        a[i] = i > 0 ? -t : 0;
+        b[i] = d[i] - mu;
+        c[i] = i < N - 1 ? -t : 0;
+        y[i] = rhs[i];
+      }
+
+      for (let i = 0; i < N - 1; i++) {
+        if (Math.abs(a[i + 1]) > Math.abs(b[i])) {
+          let tmp = b[i]; b[i] = a[i + 1]; a[i + 1] = tmp;
+          tmp = c[i]; c[i] = b[i + 1]; b[i + 1] = tmp;
+          tmp = f[i]; f[i] = c[i + 1]; c[i + 1] = tmp;
+          tmp = y[i]; y[i] = y[i + 1]; y[i + 1] = tmp;
+        }
+        if (Math.abs(b[i]) < 1e-15) {
+          b[i] = b[i] >= 0 ? 1e-15 : -1e-15;
+        }
+        const mult = a[i + 1] / b[i];
+        b[i + 1] -= mult * c[i];
+        c[i + 1] -= mult * f[i];
+        y[i + 1] -= mult * y[i];
+      }
+
+      if (Math.abs(b[N - 1]) < 1e-15) {
+        b[N - 1] = b[N - 1] >= 0 ? 1e-15 : -1e-15;
+      }
+
+      const x = new Float64Array(N);
+      x[N - 1] = y[N - 1] / b[N - 1];
+      if (N >= 2) {
+        x[N - 2] = (y[N - 2] - c[N - 2] * x[N - 1]) / b[N - 2];
+      }
+      for (let i = N - 3; i >= 0; i--) {
+        x[i] = (y[i] - c[i] * x[i + 1] - f[i] * x[i + 2]) / b[i];
+      }
+      return x;
+    }
+
+    function solveSchrodinger(vArr, xArr, dx, mass, numStates) {
+      const N = vArr.length;
+      const t = 1.0 / (2.0 * mass * dx * dx);
+      const t2 = t * t;
+      const d = new Float64Array(N);
+
+      let gMin = Infinity;
+      let gMax = -Infinity;
+      for (let i = 0; i < N; i++) {
+        d[i] = 2.0 * t + vArr[i];
+        const low = d[i] - 2.0 * t;
+        const high = d[i] + 2.0 * t;
+        if (low < gMin) gMin = low;
+        if (high > gMax) gMax = high;
+      }
+
+      const K = Math.min(numStates, N);
+      const lo = new Float64Array(K).fill(gMin - 1e-6);
+      const hi = new Float64Array(K).fill(gMax + 1e-6);
+      const eigenvalues = new Float64Array(K);
+
+      // Sturm bisection with bracket tightening across all K states
+      for (let k = 0; k < K; k++) {
+        let a = lo[k];
+        let b = hi[k];
+        const tol = 1e-11 * (1.0 + Math.abs(gMin) + Math.abs(gMax));
+
+        for (let iter = 0; iter < 65; iter++) {
+          if (b - a <= tol) break;
+          const mid = 0.5 * (a + b);
+          const cnt = countEigenvaluesBelow(d, t2, mid);
+
+          // Tighten brackets for all eigenvalues using this count
+          for (let j = 0; j < K; j++) {
+            if (cnt <= j) {
+              if (mid > lo[j]) lo[j] = mid;
+            } else {
+              if (mid < hi[j]) hi[j] = mid;
+            }
+          }
+          if (cnt <= k) a = mid;
+          else b = mid;
+        }
+        eigenvalues[k] = 0.5 * (a + b);
+      }
+
+      // Compute orthonormal eigenvectors via inverse iteration
+      const edgeV = Math.min(vArr[0], vArr[N - 1]);
+      const results = [];
+
+      for (let k = 0; k < K; k++) {
+        const E = eigenvalues[k];
+        // Slight shift avoids exact zero pivots while giving huge amplification
+        const shift = E + 1e-10 * (1.0 + Math.abs(E));
+
+        let v = new Float64Array(N);
+        for (let i = 0; i < N; i++) {
+          // Deterministic initial guess mixing smooth Fourier modes + slight asymmetry
+          v[i] = Math.sin(((k + 1) * Math.PI * (i + 1)) / (N + 1)) +
+                 0.17 * Math.cos(((i + 1) * 1.6180339 + k * 0.73));
+        }
+
+        // Normalize initial vector
+        let norm = 0;
+        for (let i = 0; i < N; i++) norm += v[i] * v[i];
+        norm = Math.sqrt(norm) || 1;
+        for (let i = 0; i < N; i++) v[i] /= norm;
+
+        for (let step = 0; step < 3; step++) {
+          v = solveShiftedTridiagonal(d, t, shift, v);
+
+          // Orthogonalize against close/degenerate previously computed eigenvectors
+          for (let prev = 0; prev < k; prev++) {
+            if (Math.abs(E - results[prev].rawE) < 1e-3 * (1 + Math.abs(E))) {
+              const pv = results[prev].rawVec;
+              let dot = 0;
+              for (let i = 0; i < N; i++) dot += v[i] * pv[i];
+              for (let i = 0; i < N; i++) v[i] -= dot * pv[i];
+            }
+          }
+
+          norm = 0;
+          for (let i = 0; i < N; i++) norm += v[i] * v[i];
+          norm = Math.sqrt(norm) || 1;
+          for (let i = 0; i < N; i++) v[i] /= norm;
+        }
+
+        // Keep unit-l2 raw vector for Gram-Schmidt, then normalize integral |psi|^2 dx = 1
+        const rawVec = v.slice();
+        const invSqrtDx = 1.0 / Math.sqrt(dx);
+        const psi = new Float64Array(N);
+        let maxAbs = 0;
+        for (let i = 0; i < N; i++) {
+          psi[i] = v[i] * invSqrtDx;
+          if (Math.abs(psi[i]) > maxAbs) maxAbs = Math.abs(psi[i]);
+        }
+
+        // Consistent sign convention: first significant lobe is positive
+        for (let i = 0; i < N; i++) {
+          if (Math.abs(psi[i]) > 0.22 * maxAbs) {
+            if (psi[i] < 0) {
+              for (let j = 0; j < N; j++) {
+                psi[j] = -psi[j];
+                rawVec[j] = -rawVec[j];
+              }
+            }
+            break;
+          }
+        }
+
+        // Compute <x> and uncertainty delta x
+        let xMean = 0;
+        let x2Mean = 0;
+        for (let i = 0; i < N; i++) {
+          const prob = psi[i] * psi[i] * dx;
+          xMean += xArr[i] * prob;
+          x2Mean += xArr[i] * xArr[i] * prob;
+        }
+        const dxStd = Math.sqrt(Math.max(0, x2Mean - xMean * xMean));
+
+        results.push({
+          n: k,
+          E,
+          rawE: E,
+          psi,
+          rawVec,
+          xMean,
+          dxStd,
+          bound: E < edgeV - 1e-5
+        });
+      }
+
+      return results;
+    }
+
+    // =========================================================================
+    // Pipeline: Build V(x) -> Solve -> Render
+    // =========================================================================
+    function buildGridAndSolve() {
+      const t0 = performance.now();
+
+      let xMin = parseFloat(inputXMin.value);
+      let xMax = parseFloat(inputXMax.value);
+      if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMax <= xMin + 0.1) {
+        xMin = -6;
+        xMax = 6;
+      }
+      const N = Math.max(40, Math.min(500, parseInt(inputN.value, 10) || 240));
+      const mass = Math.max(0.05, Math.min(50, parseFloat(inputMass.value) || 1.0));
+      const maxLevels = Math.max(1, Math.min(30, parseInt(inputMaxLevels.value, 10) || 12));
+
+      app.xMin = xMin;
+      app.xMax = xMax;
+      app.N = N;
+      app.mass = mass;
+      app.maxLevels = maxLevels;
+
+      const dx = (xMax - xMin) / (N + 1);
+      const xArr = new Float64Array(N);
+      const vArr = new Float64Array(N);
+
+      const preset = PRESETS.find((p) => p.id === app.presetId);
+
+      for (let i = 0; i < N; i++) {
+        const x = xMin + (i + 1) * dx;
+        xArr[i] = x;
+
+        if (app.customVGrid && app.customVGrid.length === N) {
+          vArr[i] = app.customVGrid[i];
+        } else if (app.presetId === "custom" && app.customFn) {
+          let val = app.customFn(x);
+          if (!Number.isFinite(val)) val = 1e5;
+          vArr[i] = Math.max(-1e5, Math.min(1e5, val));
+        } else if (preset) {
+          let val = preset.fn(x, app.paramValues, mass);
+          if (!Number.isFinite(val)) val = 1e5;
+          vArr[i] = Math.max(-1e5, Math.min(1e5, val));
+        }
+      }
+
+      app.dx = dx;
+      app.xGrid = xArr;
+      app.vGrid = vArr;
+      app.levels = solveSchrodinger(vArr, xArr, dx, mass, maxLevels);
+      app.solveMs = performance.now() - t0;
+
+      // Ensure selected indices remain valid
+      const nextSel = new Set();
+      for (const s of app.selectedStates) {
+        if (s < app.levels.length) nextSel.add(s);
+      }
+      if (nextSel.size === 0 && app.levels.length > 0 && app.selectedStates.size > 0) {
+        nextSel.add(0);
+      }
+      app.selectedStates = nextSel;
+
+      updateLevelsList();
+      solverSummary.innerHTML = `Grid: <strong>${N}</strong> pts (Δx=${dx.toFixed(3)}) · Solve: <strong>${app.solveMs.toFixed(1)} ms</strong>`;
+      renderPlot();
+    }
+
+    // =========================================================================
+    // Preset & Parameter UI
+    // =========================================================================
+    function initPresetsUI() {
+      presetSelect.innerHTML = "";
+      for (const p of PRESETS) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        presetSelect.appendChild(opt);
+      }
+      selectPreset("harmonic");
+    }
+
+    function selectPreset(id) {
+      app.presetId = id;
+      app.customVGrid = null;
+      presetSelect.value = id;
+      const preset = PRESETS.find((p) => p.id === id);
+
+      presetDesc.textContent = preset.desc;
+      app.paramValues = {};
+      paramsContainer.innerHTML = "";
+
+      for (const prm of preset.params) {
+        app.paramValues[prm.key] = prm.val;
+        const row = document.createElement("div");
+        row.className = "param-row";
+        row.innerHTML = `
+          <div class="param-top">
+            <span>${prm.label}</span>
+            <span id="pval_${prm.key}">${prm.val}</span>
+          </div>
+          <input type="range" min="${prm.min}" max="${prm.max}" step="${prm.step}" value="${prm.val}" data-key="${prm.key}" />
+        `;
+        const slider = row.querySelector("input");
+        slider.addEventListener("input", () => {
+          const v = parseFloat(slider.value);
+          app.paramValues[prm.key] = v;
+          row.querySelector(`#pval_${prm.key}`).textContent = v;
+          app.customVGrid = null;
+          buildGridAndSolve();
+        });
+        paramsContainer.appendChild(row);
+      }
+
+      if (id === "custom") {
+        customFormulaBox.style.display = "flex";
+        applyCustomFormula(false);
+      } else {
+        customFormulaBox.style.display = "none";
+      }
+
+      // Reset domain to preset defaults
+      inputXMin.value = preset.domain[0];
+      inputXMax.value = preset.domain[1];
+      inputN.value = preset.N;
+      inputYMin.value = "";
+      inputYMax.value = "";
+      app.viewYMin = null;
+      app.viewYMax = null;
+
+      // Default selection: first 4 states
+      app.selectedStates = new Set([0, 1, 2, 3]);
+      buildGridAndSolve();
+    }
+
+    function applyCustomFormula(solveNow = true) {
+      try {
+        app.customFn = compileFormula(formulaInput.value);
+        formulaError.style.display = "none";
+        app.customVGrid = null;
+        if (solveNow) buildGridAndSolve();
+      } catch (err) {
+        formulaError.textContent = err.message;
+        formulaError.style.display = "block";
+      }
+    }
+
+    function updateLevelsList() {
+      levelsList.innerHTML = "";
+      for (const lvl of app.levels) {
+        const col = COLORS[lvl.n % COLORS.length];
+        const isSel = app.selectedStates.has(lvl.n);
+        const item = document.createElement("div");
+        item.className = "level-item" + (isSel ? " selected" : "");
+        item.innerHTML = `
+          <span class="swatch" style="background:${col};"></span>
+          <span class="level-n">n=${lvl.n}</span>
+          <div>
+            <div class="level-e">E = ${lvl.E.toFixed(5)}</div>
+            <div class="level-stats">⟨x⟩=${lvl.xMean.toFixed(2)}, Δx=${lvl.dxStd.toFixed(2)}</div>
+          </div>
+          <span class="tag ${lvl.bound ? "bound" : "continuum"}">${lvl.bound ? "Bound" : "Free"}</span>
+        `;
+        item.addEventListener("click", () => {
+          if (app.selectedStates.has(lvl.n)) app.selectedStates.delete(lvl.n);
+          else app.selectedStates.add(lvl.n);
+          updateLevelsList();
+          renderPlot();
+        });
+        levelsList.appendChild(item);
+      }
+    }
+
+    // =========================================================================
+    // Canvas Plotting & Coordinate Mapping
+    // =========================================================================
+    function computeYBounds() {
+      if (app.viewYMin !== null && app.viewYMax !== null && app.viewYMax > app.viewYMin) {
+        return [app.viewYMin, app.viewYMax];
+      }
+
+      const N = app.vGrid.length;
+      if (N === 0) return [-5, 10];
+
+      // Filter extreme hard-wall spikes (> 500) so finite features stay readable
+      let vMin = Infinity;
+      let vMaxReasonable = -Infinity;
+      for (let i = 0; i < N; i++) {
+        const v = app.vGrid[i];
+        if (v < vMin) vMin = v;
+        if (v < 200 && v > vMaxReasonable) vMaxReasonable = v;
+      }
+      // For singular -1/r, clamp lower spike nicely around 2.5x ground state energy
+      const e0 = app.levels.length > 0 ? app.levels[0].E : 0;
+      const eTop = app.levels.length > 0 ? app.levels[Math.min(app.levels.length - 1, 7)].E : 5;
+      const eMaxSel = [...app.selectedStates].reduce((acc, idx) => {
+        return app.levels[idx] ? Math.max(acc, app.levels[idx].E) : acc;
+      }, eTop);
+
+      let yLow = Math.min(vMin, e0);
+      if (e0 < 0 && vMin < e0 * 4) {
+        yLow = e0 * 2.4;
+      }
+
+      let yHigh = Math.max(eMaxSel, eTop);
+      if (vMaxReasonable > yHigh && vMaxReasonable < yHigh * 3 + 5) {
+        yHigh = Math.max(yHigh, vMaxReasonable);
+      }
+
+      if (yHigh <= yLow + 0.2) {
+        yHigh = yLow + 5;
+      }
+      const span = yHigh - yLow;
+      const finalMin = app.viewYMin !== null ? app.viewYMin : yLow - 0.12 * span;
+      const finalMax = app.viewYMax !== null ? app.viewYMax : yHigh + 0.18 * span;
+      return [finalMin, finalMax];
+    }
+
+    function getPlotMetrics() {
+      const rect = canvas.getBoundingClientRect();
+      const pad = { left: 56, right: 64, top: 20, bottom: 38 };
+      const w = Math.max(100, rect.width - pad.left - pad.right);
+      const h = Math.max(100, rect.height - pad.top - pad.bottom);
+      const [yMin, yMax] = computeYBounds();
+      return {
+        width: rect.width,
+        height: rect.height,
+        pad,
+        w,
+        h,
+        xMin: app.xMin,
+        xMax: app.xMax,
+        yMin,
+        yMax,
+        toPxX: (x) => pad.left + ((x - app.xMin) / (app.xMax - app.xMin)) * w,
+        toPxY: (y) => pad.top + ((yMax - y) / (yMax - yMin)) * h,
+        fromPxX: (px) => app.xMin + ((px - pad.left) / w) * (app.xMax - app.xMin),
+        fromPxY: (py) => yMax - ((py - pad.top) / h) * (yMax - yMin)
+      };
+    }
+
+    function niceStep(range, targetTicks = 7) {
+      const rough = range / targetTicks;
+      const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+      const frac = rough / pow10;
+      let nice = 1;
+      if (frac >= 5) nice = 5;
+      else if (frac >= 2) nice = 2;
+      return nice * pow10;
+    }
+
+    function renderPlot() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const m = getPlotMetrics();
+
+      // Background
+      ctx.fillStyle = "#070c17";
+      ctx.fillRect(0, 0, m.width, m.height);
+
+      // Grid lines
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.font = "11px Inter, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+
+      const xStep = niceStep(m.xMax - m.xMin, 8);
+      const xStart = Math.ceil(m.xMin / xStep) * xStep;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let x = xStart; x <= m.xMax + 1e-9; x += xStep) {
+        const px = m.toPxX(x);
+        ctx.beginPath();
+        ctx.moveTo(px, m.pad.top);
+        ctx.lineTo(px, m.pad.top + m.h);
+        ctx.stroke();
+        ctx.fillText(Math.abs(x) < 1e-9 ? "0" : Number(x.toPrecision(3)).toString(), px, m.pad.top + m.h + 6);
+      }
+
+      const yStep = niceStep(m.yMax - m.yMin, 7);
+      const yStart = Math.ceil(m.yMin / yStep) * yStep;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let y = yStart; y <= m.yMax + 1e-9; y += yStep) {
+        const py = m.toPxY(y);
+        ctx.beginPath();
+        ctx.moveTo(m.pad.left, py);
+        ctx.lineTo(m.pad.left + m.w, py);
+        ctx.stroke();
+        ctx.fillText(Math.abs(y) < 1e-9 ? "0" : Number(y.toPrecision(3)).toString(), m.pad.left - 8, py);
+      }
+
+      // Axes border
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.strokeRect(m.pad.left, m.pad.top, m.w, m.h);
+
+      // Axis titles
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "12px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Position x", m.pad.left + m.w * 0.5, m.height - 14);
+
+      ctx.save();
+      ctx.translate(15, m.pad.top + m.h * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("Energy E / V(x)", 0, 0);
+      ctx.restore();
+
+      // Clip plotting interior
+      ctx.beginPath();
+      ctx.rect(m.pad.left, m.pad.top, m.w, m.h);
+      ctx.clip();
+
+      // Zero energy line
+      if (m.yMin < 0 && m.yMax > 0) {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(m.pad.left, m.toPxY(0));
+        ctx.lineTo(m.pad.left + m.w, m.toPxY(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Plot Potential V(x)
+      if (app.xGrid.length > 1) {
+        const yBottom = m.pad.top + m.h;
+        ctx.beginPath();
+        ctx.moveTo(m.toPxX(app.xGrid[0]), yBottom);
+        for (let i = 0; i < app.xGrid.length; i++) {
+          const clampedY = Math.max(m.yMin - 50, Math.min(m.yMax + 50, app.vGrid[i]));
+          ctx.lineTo(m.toPxX(app.xGrid[i]), m.toPxY(clampedY));
+        }
+        ctx.lineTo(m.toPxX(app.xGrid[app.xGrid.length - 1]), yBottom);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(100, 116, 139, 0.16)";
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i < app.xGrid.length; i++) {
+          const px = m.toPxX(app.xGrid[i]);
+          const clampedY = Math.max(m.yMin - 50, Math.min(m.yMax + 50, app.vGrid[i]));
+          const py = m.toPxY(clampedY);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+
+      // Determine amplitude scaling for wavefunctions
+      const energySpacing =
+        app.levels.length >= 2
+          ? Math.max(0.25, (app.levels[Math.min(app.levels.length - 1, 5)].E - app.levels[0].E) / Math.min(app.levels.length - 1, 5))
+          : (m.yMax - m.yMin) * 0.15;
+
+      let maxPsi = 0.01;
+      let maxProb = 0.01;
+      for (const lvl of app.levels) {
+        if (!app.selectedStates.has(lvl.n)) continue;
+        for (let i = 0; i < lvl.psi.length; i++) {
+          const a = Math.abs(lvl.psi[i]);
+          if (a > maxPsi) maxPsi = a;
+          if (a * a > maxProb) maxProb = a * a;
+        }
+      }
+      const psiAmp = (energySpacing * 0.75 * app.psiScale) / maxPsi;
+      const probAmp = (energySpacing * 0.85 * app.psiScale) / maxProb;
+
+      // Draw all energy level horizontal lines
+      for (const lvl of app.levels) {
+        const py = m.toPxY(lvl.E);
+        if (py < m.pad.top - 10 || py > m.pad.top + m.h + 10) continue;
+
+        const isSel = app.selectedStates.has(lvl.n);
+        const col = COLORS[lvl.n % COLORS.length];
+
+        ctx.save();
+        ctx.strokeStyle = isSel ? col : "rgba(148, 163, 184, 0.3)";
+        ctx.lineWidth = isSel ? 1.2 : 1.0;
+        ctx.setLineDash(isSel ? [6, 4] : [2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(m.pad.left, py);
+        ctx.lineTo(m.pad.left + m.w, py);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw selected wavefunctions / probability densities
+      for (const lvl of app.levels) {
+        if (!app.selectedStates.has(lvl.n)) continue;
+        const col = COLORS[lvl.n % COLORS.length];
+        const baseE = app.offsetAtEnergy ? lvl.E : 0;
+        const phase = app.animateTime ? Math.cos(lvl.E * app.simTime) : 1.0;
+        const imagPhase = app.animateTime ? Math.sin(-lvl.E * app.simTime) : 0.0;
+
+        // Probability density |psi|^2
+        if (app.displayMode === "prob" || app.displayMode === "both") {
+          const baseY = m.toPxY(baseE);
+          ctx.beginPath();
+          ctx.moveTo(m.toPxX(m.xMin), baseY);
+          for (let i = 0; i < app.xGrid.length; i++) {
+            const val = baseE + lvl.psi[i] * lvl.psi[i] * probAmp;
+            ctx.lineTo(m.toPxX(app.xGrid[i]), m.toPxY(val));
+          }
+          ctx.lineTo(m.toPxX(m.xMax), baseY);
+          ctx.closePath();
+          ctx.fillStyle = col + "33";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(m.toPxX(m.xMin), baseY);
+          for (let i = 0; i < app.xGrid.length; i++) {
+            const val = baseE + lvl.psi[i] * lvl.psi[i] * probAmp;
+            ctx.lineTo(m.toPxX(app.xGrid[i]), m.toPxY(val));
+          }
+          ctx.lineTo(m.toPxX(m.xMax), baseY);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = app.displayMode === "both" ? 1.5 : 2.1;
+          ctx.stroke();
+        }
+
+        // Wavefunction psi(x)
+        if (app.displayMode === "psi" || app.displayMode === "both") {
+          // If animating, also draw faint Im(psi)
+          if (app.animateTime) {
+            ctx.beginPath();
+            ctx.moveTo(m.toPxX(m.xMin), m.toPxY(baseE));
+            for (let i = 0; i < app.xGrid.length; i++) {
+              const val = baseE + lvl.psi[i] * imagPhase * psiAmp;
+              ctx.lineTo(m.toPxX(app.xGrid[i]), m.toPxY(val));
+            }
+            ctx.lineTo(m.toPxX(m.xMax), m.toPxY(baseE));
+            ctx.strokeStyle = col + "55";
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(m.toPxX(m.xMin), m.toPxY(baseE));
+          for (let i = 0; i < app.xGrid.length; i++) {
+            const val = baseE + lvl.psi[i] * phase * psiAmp;
+            ctx.lineTo(m.toPxX(app.xGrid[i]), m.toPxY(val));
+          }
+          ctx.lineTo(m.toPxX(m.xMax), m.toPxY(baseE));
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+      }
+
+      // Hover crosshair
+      if (app.hoverPos && !app.drawMode) {
+        const px = m.toPxX(app.hoverPos.x);
+        const py = m.toPxY(app.hoverPos.y);
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(px, m.pad.top);
+        ctx.lineTo(px, m.pad.top + m.h);
+        ctx.moveTo(m.pad.left, py);
+        ctx.lineTo(m.pad.left + m.w, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+
+      // Right-margin energy labels (outside clip)
+      ctx.font = "11px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const labelPositions = [];
+      for (const lvl of app.levels) {
+        const py = m.toPxY(lvl.E);
+        if (py < m.pad.top + 4 || py > m.pad.top + m.h - 4) continue;
+        // Avoid overlapping right-margin text
+        if (labelPositions.some((prevY) => Math.abs(prevY - py) < 12) && !app.selectedStates.has(lvl.n)) {
+          continue;
+        }
+        labelPositions.push(py);
+        const isSel = app.selectedStates.has(lvl.n);
+        ctx.fillStyle = isSel ? COLORS[lvl.n % COLORS.length] : "#64748b";
+        ctx.fillText(`E${lvl.n}=${lvl.E.toFixed(2)}`, m.pad.left + m.w + 6, py);
+      }
+    }
+
+    // =========================================================================
+    // Canvas Interaction (Hover, Level Click, Freehand Draw V(x))
+    // =========================================================================
+    function applyDrawPoint(px, py, flattenZero) {
+      const m = getPlotMetrics();
+      const x = m.fromPxX(px);
+      const y = flattenZero ? 0 : m.fromPxY(py);
+      if (x < m.xMin || x > m.xMax) return;
+
+      if (!app.customVGrid || app.customVGrid.length !== app.N) {
+        app.customVGrid = new Float64Array(app.vGrid);
+      }
+
+      // Map x to nearest interior index
+      const idx = Math.max(0, Math.min(app.N - 1, Math.round((x - app.xMin) / app.dx - 1)));
+      if (app.lastDrawIdx === null) {
+        app.customVGrid[idx] = y;
+      } else {
+        const i0 = Math.min(app.lastDrawIdx, idx);
+        const i1 = Math.max(app.lastDrawIdx, idx);
+        const y0 = app.customVGrid[app.lastDrawIdx];
+        for (let i = i0; i <= i1; i++) {
+          const frac = i1 === i0 ? 1 : (i - app.lastDrawIdx) / (idx - app.lastDrawIdx);
+          app.customVGrid[i] = y0 + frac * (y - y0);
+        }
+      }
+      app.lastDrawIdx = idx;
+      buildGridAndSolve();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (app.drawMode) {
+        app.isDrawing = true;
+        app.lastDrawIdx = null;
+        canvas.setPointerCapture(e.pointerId);
+        applyDrawPoint(px, py, e.shiftKey);
+        return;
+      }
+
+      // Check if user clicked near an energy level line
+      const m = getPlotMetrics();
+      let closest = null;
+      let bestDist = 10; // px threshold
+      for (const lvl of app.levels) {
+        const lpy = m.toPxY(lvl.E);
+        const dist = Math.abs(lpy - py);
+        if (dist < bestDist) {
+          bestDist = dist;
+          closest = lvl;
+        }
+      }
+      if (closest) {
+        if (app.selectedStates.has(closest.n)) app.selectedStates.delete(closest.n);
+        else app.selectedStates.add(closest.n);
+        updateLevelsList();
+        renderPlot();
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const m = getPlotMetrics();
+
+      if (app.drawMode && app.isDrawing) {
+        applyDrawPoint(px, py, e.shiftKey);
+        return;
+      }
+
+      const x = m.fromPxX(px);
+      const y = m.fromPxY(py);
+      if (x >= m.xMin && x <= m.xMax && y >= m.yMin && y <= m.yMax) {
+        app.hoverPos = { x, y };
+        const idx = Math.max(0, Math.min(app.N - 1, Math.round((x - app.xMin) / app.dx - 1)));
+        const vVal = app.vGrid[idx] ?? 0;
+
+        let extra = "";
+        const firstSel = [...app.selectedStates].sort((a, b) => a - b)[0];
+        if (firstSel !== undefined && app.levels[firstSel]) {
+          const st = app.levels[firstSel];
+          const pVal = st.psi[idx] ?? 0;
+          extra = ` · <strong>n=${st.n}</strong>: ψ=${pVal.toFixed(3)}, |ψ|²=${(pVal * pVal).toFixed(3)}`;
+        }
+        hoverReadout.innerHTML = `x = <strong>${x.toFixed(3)}</strong> · E_cursor = <strong>${y.toFixed(3)}</strong> · V(x) = <strong>${vVal.toFixed(3)}</strong>${extra}`;
+      } else {
+        app.hoverPos = null;
+      }
+      if (!app.animateTime) renderPlot();
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      app.isDrawing = false;
+      app.lastDrawIdx = null;
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      app.hoverPos = null;
+      if (!app.animateTime) renderPlot();
+    });
+
+    // =========================================================================
+    // Toolbar & Controls Wiring
+    // =========================================================================
+    presetSelect.addEventListener("change", (e) => selectPreset(e.target.value));
+
+    document.getElementById("displayModeGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      app.displayMode = btn.dataset.mode;
+      for (const b of document.querySelectorAll("#displayModeGroup button")) {
+        b.classList.toggle("active", b === btn);
+      }
+      renderPlot();
+    });
+
+    const btnOffset = document.getElementById("btnOffset");
+    btnOffset.addEventListener("click", () => {
+      app.offsetAtEnergy = !app.offsetAtEnergy;
+      btnOffset.classList.toggle("active", app.offsetAtEnergy);
+      renderPlot();
+    });
+
+    const btnDrawMode = document.getElementById("btnDrawMode");
+    const btnSmoothDraw = document.getElementById("btnSmoothDraw");
+    btnDrawMode.addEventListener("click", () => {
+      app.drawMode = !app.drawMode;
+      btnDrawMode.classList.toggle("active", app.drawMode);
+      drawBanner.classList.toggle("visible", app.drawMode);
+      btnSmoothDraw.style.display = app.drawMode ? "inline-block" : "none";
+      renderPlot();
+    });
+
+    btnSmoothDraw.addEventListener("click", () => {
+      if (!app.customVGrid) app.customVGrid = new Float64Array(app.vGrid);
+      const next = new Float64Array(app.customVGrid.length);
+      for (let i = 0; i < next.length; i++) {
+        const l = app.customVGrid[Math.max(0, i - 1)];
+        const c = app.customVGrid[i];
+        const r = app.customVGrid[Math.min(next.length - 1, i + 1)];
+        next[i] = 0.25 * l + 0.5 * c + 0.25 * r;
+      }
+      app.customVGrid = next;
+      buildGridAndSolve();
+    });
+
+    document.getElementById("psiScale").addEventListener("input", (e) => {
+      app.psiScale = parseFloat(e.target.value);
+      renderPlot();
+    });
+
+    document.getElementById("btnAutoY").addEventListener("click", () => {
+      app.viewYMin = null;
+      app.viewYMax = null;
+      inputYMin.value = "";
+      inputYMax.value = "";
+      renderPlot();
+    });
+
+    document.getElementById("btnToCustom").addEventListener("click", () => {
+      const curPreset = PRESETS.find((p) => p.id === app.presetId);
+      const expr = curPreset ? curPreset.formula(app.paramValues, app.mass) : "0.5 * x^2";
+      formulaInput.value = expr;
+      selectPreset("custom");
+      formulaInput.value = expr;
+      applyCustomFormula(true);
+    });
+
+    document.getElementById("btnApplyFormula").addEventListener("click", () => applyCustomFormula(true));
+    formulaInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") applyCustomFormula(true);
+    });
+
+    document.getElementById("btnSelBound").addEventListener("click", () => {
+      app.selectedStates = new Set(app.levels.filter((l) => l.bound).map((l) => l.n));
+      updateLevelsList();
+      renderPlot();
+    });
+    document.getElementById("btnSelTop4").addEventListener("click", () => {
+      app.selectedStates = new Set(app.levels.slice(0, 4).map((l) => l.n));
+      updateLevelsList();
+      renderPlot();
+    });
+    document.getElementById("btnSelNone").addEventListener("click", () => {
+      app.selectedStates.clear();
+      updateLevelsList();
+      renderPlot();
+    });
+
+    document.getElementById("btnResetDomain").addEventListener("click", () => {
+      const preset = PRESETS.find((p) => p.id === app.presetId);
+      if (preset) {
+        inputXMin.value = preset.domain[0];
+        inputXMax.value = preset.domain[1];
+        inputN.value = preset.N;
+        inputMass.value = 1;
+        inputMaxLevels.value = 12;
+        inputYMin.value = "";
+        inputYMax.value = "";
+        app.viewYMin = null;
+        app.viewYMax = null;
+        buildGridAndSolve();
+      }
+    });
+
+    for (const inp of [inputXMin, inputXMax, inputN, inputMass, inputMaxLevels]) {
+      inp.addEventListener("change", () => {
+        app.customVGrid = null;
+        buildGridAndSolve();
+      });
+    }
+
+    for (const yInp of [inputYMin, inputYMax]) {
+      yInp.addEventListener("change", () => {
+        const y0 = parseFloat(inputYMin.value);
+        const y1 = parseFloat(inputYMax.value);
+        app.viewYMin = Number.isFinite(y0) ? y0 : null;
+        app.viewYMax = Number.isFinite(y1) ? y1 : null;
+        renderPlot();
+      });
+    }
+
+    document.getElementById("btnExactRef").addEventListener("click", () => {
+      const preset = PRESETS.find((p) => p.id === app.presetId);
+      if (preset && preset.analytical) {
+        const msg = preset.analytical(app.paramValues, app.mass);
+        hoverReadout.innerHTML = `<strong style="color:#38bdf8;">Analytical note:</strong> ${msg}`;
+      }
+    });
+
+    // Animation loop for stationary state phase e^(-i E t)
+    const btnAnimate = document.getElementById("btnAnimate");
+    function animationStep(ts) {
+      if (!app.animateTime) return;
+      if (!app.lastAnimFrame) app.lastAnimFrame = ts;
+      const dt = Math.min(0.05, (ts - app.lastAnimFrame) / 1000);
+      app.lastAnimFrame = ts;
+      app.simTime += dt * 2.5;
+      renderPlot();
+      requestAnimationFrame(animationStep);
+    }
+
+    btnAnimate.addEventListener("click", () => {
+      app.animateTime = !app.animateTime;
+      btnAnimate.classList.toggle("active", app.animateTime);
+      btnAnimate.textContent = app.animateTime ? "⏸ Pause Time" : "▶ Animate Time";
+      if (app.animateTime) {
+        app.lastAnimFrame = 0;
+        requestAnimationFrame(animationStep);
+      } else {
+        app.simTime = 0;
+        renderPlot();
+      }
+    });
+
+    window.addEventListener("resize", renderPlot);
+
+    // Boot
+    initPresetsUI();
+  </script>
+</body>
+</html>
