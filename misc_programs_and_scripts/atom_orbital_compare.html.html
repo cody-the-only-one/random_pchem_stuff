@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atomic Isosurface & XYZ Slice Explorer</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #121928;
+      --panel-2: #182236;
+      --border: #26344f;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --accent-2: #f472b6;
+      --good: #34d399;
+      --warn: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header {
+      background: linear-gradient(180deg, #121b2e 0%, #0e1524 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #061320;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: #1e2a42;
+    }
+
+    .btn.small {
+      padding: 3px 8px;
+      font-size: 0.72rem;
+    }
+
+    .controls-bar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px 18px;
+      align-items: end;
+    }
+
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .ctrl-val {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    select, input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+
+    select:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    main {
+      padding: 16px 18px 28px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    main.two-atoms {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 1120px) {
+      main.two-atoms {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .atom-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .atom-header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .atom-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .atom-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .atom-tag {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .atom-tag.b {
+      background: rgba(244, 114, 182, 0.16);
+      color: var(--accent-2);
+      border-color: rgba(244, 114, 182, 0.35);
+    }
+
+    .atom-selectors {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+    }
+
+    .atom-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .atom-meta span b {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .local-overrides {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px 12px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .local-overrides.visible {
+      display: grid;
+    }
+
+    .viz-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-3d-wrap {
+      position: relative;
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      height: 330px;
+    }
+
+    .view-3d-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    .view-3d-wrap canvas:active {
+      cursor: grabbing;
+    }
+
+    .overlay-3d {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .legend-chip {
+      background: rgba(11, 16, 27, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      backdrop-filter: blur(4px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .slices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .slices-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slice-panel {
+      background: #0b101b;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .slice-coord {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      font-size: 0.72rem;
+    }
+
+    .slice-canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .slice-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 5px;
+      cursor: crosshair;
+    }
+
+    .slice-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.69rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .colorbar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .colorbar {
+      flex: 1;
+      height: 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <h1>Atomic Isosurface &amp; XYZ Slice Explorer</h1>
+    <p>Hydrogenic / Slater-shielded orbitals &amp; total electron densities — 3D isosurfaces + orthogonal X, Y, Z slice contours</p>
+  </div>
+  <div class="header-actions">
+    <div class="segmented" id="modeToggle">
+      <button data-mode="single" class="active">Single Atom</button>
+      <button data-mode="compare">Side-by-Side (2 Atoms)</button>
+    </div>
+    <select id="presetSelect" title="Load a quick comparison or preset">
+      <option value="">Quick Presets…</option>
+      <option value="h_he">H (1s) vs He (1s)</option>
+      <option value="c_si">C (2pz) vs Si (3pz)</option>
+      <option value="fe_cu">Fe (3dz²) vs Cu (4s)</option>
+      <option value="ne_ar">Ne vs Ar (Total Density ρ)</option>
+      <option value="au_single">Gold (Au) 5dxy Orbital</option>
+      <option value="f_orbital">Europium (Eu) 4fxyz</option>
+    </select>
+  </div>
+</header>
+
+<section class="controls-bar" id="globalControls">
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Isovalue <span id="syncNote">(Shared)</span></span>
+      <span class="ctrl-val" id="gIsoLabel">0.0020</span>
+    </div>
+    <input type="range" id="gIsoSlider" min="-5.5" max="-0.3" step="0.02" value="-2.7" />
+    <div class="inline-row">
+      <button class="btn small" id="autoIsoBtn">Auto-Fit Iso</button>
+      <label class="check" id="syncWrap" style="display:none;">
+        <input type="checkbox" id="syncCheck" checked />
+        Sync 2-Atom Scale &amp; Slices
+      </label>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Box Half-Width L (a₀)</span>
+      <span class="ctrl-val" id="gExtentLabel">8.0 a₀</span>
+    </div>
+    <input type="range" id="gExtentSlider" min="3" max="24" step="0.5" value="8" />
+    <div class="inline-row">
+      <button class="btn small" id="autoExtentBtn">Auto-Fit Box</button>
+      <label class="check">
+        <input type="checkbox" id="showSlices3dCheck" checked />
+        Show Slices in 3D
+      </label>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>X-Slice Plane (YZ at x₀)</span>
+      <span class="ctrl-val" id="gXLabel">0.00 a₀</span>
+    </div>
+    <input type="range" id="gXSlider" min="-1" max="1" step="0.01" value="0" />
+    <div class="ctrl-head">
+      <span>Y-Slice Plane (XZ at y₀)</span>
+      <span class="ctrl-val" id="gYLabel">0.00 a₀</span>
+    </div>
+    <input type="range" id="gYSlider" min="-1" max="1" step="0.01" value="0" />
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Z-Slice Plane (XY at z₀)</span>
+      <span class="ctrl-val" id="gZLabel">0.00 a₀</span>
+    </div>
+    <input type="range" id="gZSlider" min="-1" max="1" step="0.01" value="0" />
+    <div class="inline-row" style="margin-top:4px; justify-content: space-between;">
+      <button class="btn small" id="resetSlicesBtn">Center (0,0,0)</button>
+      <select id="colormapSelect" title="Slice Heatmap Palette">
+        <option value="inferno">Palette: Inferno</option>
+        <option value="viridis">Palette: Viridis</option>
+        <option value="diverging">Palette: Blue–White–Red</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<main id="workspace"></main>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. PERIODIC TABLE & ELECTRON CONFIGURATIONS (Z = 1..86, H..Rn)
+  // =========================================================================
+  const ELEMENTS_RAW = [
+    [1,"H","Hydrogen"],[2,"He","Helium"],[3,"Li","Lithium"],[4,"Be","Beryllium"],
+    [5,"B","Boron"],[6,"C","Carbon"],[7,"N","Nitrogen"],[8,"O","Oxygen"],
+    [9,"F","Fluorine"],[10,"Ne","Neon"],[11,"Na","Sodium"],[12,"Mg","Magnesium"],
+    [13,"Al","Aluminum"],[14,"Si","Silicon"],[15,"P","Phosphorus"],[16,"S","Sulfur"],
+    [17,"Cl","Chlorine"],[18,"Ar","Argon"],[19,"K","Potassium"],[20,"Ca","Calcium"],
+    [21,"Sc","Scandium"],[22,"Ti","Titanium"],[23,"V","Vanadium"],[24,"Cr","Chromium"],
+    [25,"Mn","Manganese"],[26,"Fe","Iron"],[27,"Co","Cobalt"],[28,"Ni","Nickel"],
+    [29,"Cu","Copper"],[30,"Zn","Zinc"],[31,"Ga","Gallium"],[32,"Ge","Germanium"],
+    [33,"As","Arsenic"],[34,"Se","Selenium"],[35,"Br","Bromine"],[36,"Kr","Krypton"],
+    [37,"Rb","Rubidium"],[38,"Sr","Strontium"],[39,"Y","Yttrium"],[40,"Zr","Zirconium"],
+    [41,"Nb","Niobium"],[42,"Mo","Molybdenum"],[43,"Tc","Technetium"],[44,"Ru","Ruthenium"],
+    [45,"Rh","Rhodium"],[46,"Pd","Palladium"],[47,"Ag","Silver"],[48,"Cd","Cadmium"],
+    [49,"In","Indium"],[50,"Sn","Tin"],[51,"Sb","Antimony"],[52,"Te","Tellurium"],
+    [53,"I","Iodine"],[54,"Xe","Xenon"],[55,"Cs","Cesium"],[56,"Ba","Barium"],
+    [57,"La","Lanthanum"],[58,"Ce","Cerium"],[59,"Pr","Praseodymium"],[60,"Nd","Neodymium"],
+    [61,"Pm","Promethium"],[62,"Sm","Samarium"],[63,"Eu","Europium"],[64,"Gd","Gadolinium"],
+    [65,"Tb","Terbium"],[66,"Dy","Dysprosium"],[67,"Ho","Holmium"],[68,"Er","Erbium"],
+    [69,"Tm","Thulium"],[70,"Yb","Ytterbium"],[71,"Lu","Lutetium"],[72,"Hf","Hafnium"],
+    [73,"Ta","Tantalum"],[74,"W","Tungsten"],[75,"Re","Rhenium"],[76,"Os","Osmium"],
+    [77,"Ir","Iridium"],[78,"Pt","Platinum"],[79,"Au","Gold"],[80,"Hg","Mercury"],
+    [81,"Tl","Thallium"],[82,"Pb","Lead"],[83,"Bi","Bismuth"],[84,"Po","Polonium"],
+    [85,"At","Astatine"],[86,"Rn","Radon"]
+  ];
+
+  const AUFBAU_ORDER = [
+    [1,0],[2,0],[2,1],[3,0],[3,1],[4,0],[3,2],[4,1],
+    [5,0],[4,2],[5,1],[6,0],[4,3],[5,2],[6,1]
+  ];
+  const L_LETTERS = ["s","p","d","f","g"];
+
+  const CONFIG_EXCEPTIONS = {
+    24: {"3d":5, "4s":1},
+    29: {"3d":10, "4s":1},
+    41: {"4d":4, "5s":1},
+    42: {"4d":5, "5s":1},
+    44: {"4d":7, "5s":1},
+    45: {"4d":8, "5s":1},
+    46: {"4d":10, "5s":0},
+    47: {"4d":10, "5s":1},
+    57: {"4f":0, "5d":1, "6s":2},
+    58: {"4f":1, "5d":1, "6s":2},
+    64: {"4f":7, "5d":1, "6s":2},
+    78: {"5d":9, "6s":1},
+    79: {"5d":10, "6s":1}
+  };
+
+  function computeElementData(Z, sym, name) {
+    let rem = Z;
+    const occMap = new Map();
+    for (const [n, l] of AUFBAU_ORDER) {
+      if (rem <= 0) break;
+      const cap = 2 * (2 * l + 1);
+      const take = Math.min(rem, cap);
+      occMap.set(`${n}${L_LETTERS[l]}`, { n, l, occ: take });
+      rem -= take;
+    }
+    if (CONFIG_EXCEPTIONS[Z]) {
+      for (const [sub, cnt] of Object.entries(CONFIG_EXCEPTIONS[Z])) {
+        const n = parseInt(sub[0], 10);
+        const l = L_LETTERS.indexOf(sub[1]);
+        if (cnt === 0) occMap.delete(sub);
+        else occMap.set(sub, { n, l, occ: cnt });
+      }
+    }
+
+    const subshells = Array.from(occMap.values()).sort((a, b) => (a.n - b.n) || (a.l - b.l));
+    // Compute Slater's rules Z_eff for each subshell
+    function slaterGroup(n, l) {
+      if (n === 1) return 0;
+      return l <= 1 ? n * 2 - 1 : n * 2;
+    }
+    for (const target of subshells) {
+      const tg = slaterGroup(target.n, target.l);
+      let sigma = 0;
+      for (const other of subshells) {
+        let count = other.occ;
+        if (other === target) count -= 1;
+        if (count <= 0) continue;
+        const og = slaterGroup(other.n, other.l);
+        if (og > tg) continue;
+        if (og === tg) {
+          sigma += count * (target.n === 1 ? 0.30 : 0.35);
+        } else if (target.l <= 1) {
+          if (other.n === target.n - 1) sigma += count * 0.85;
+          else sigma += count * 1.00;
+        } else {
+          sigma += count * 1.00;
+        }
+      }
+      target.zeff = Math.max(0.5, Z - sigma);
+    }
+
+    // Determine primary valence / HOMO subshell
+    let valence = subshells[subshells.length - 1];
+    for (let i = subshells.length - 1; i >= 0; i--) {
+      const s = subshells[i];
+      if (s.occ < 2 * (2 * s.l + 1)) {
+        valence = s;
+        break;
+      }
+    }
+
+    const configStr = subshells.map(s => `${s.n}${L_LETTERS[s.l]}${s.occ}`).join(" ");
+    return { Z, sym, name, subshells, valence, configStr };
+  }
+
+  const ELEMENTS = ELEMENTS_RAW.map(([Z, sym, name]) => computeElementData(Z, sym, name));
+
+  // =========================================================================
+  // 2. HYDROGENIC WAVEFUNCTIONS & REAL SPHERICAL HARMONICS
+  // =========================================================================
+  const FACTORIALS = [1];
+  for (let i = 1; i <= 24; i++) FACTORIALS[i] = FACTORIALS[i - 1] * i;
+  function fact(n) { return FACTORIALS[n] ?? 1; }
+
+  // Associated Laguerre L_k^alpha(x)
+  function assocLaguerre(k, alpha, x) {
+    if (k === 0) return 1;
+    if (k === 1) return 1 + alpha - x;
+    let l0 = 1;
+    let l1 = 1 + alpha - x;
+    for (let i = 2; i <= k; i++) {
+      const li = ((2 * i - 1 + alpha - x) * l1 - (i - 1 + alpha) * l0) / i;
+      l0 = l1;
+      l1 = li;
+    }
+    return l1;
+  }
+
+  // Associated Legendre P_l^m(x) for 0 <= m <= l (without Condon-Shortley phase)
+  function assocLegendre(l, m, x) {
+    let pmm = 1.0;
+    if (m > 0) {
+      const somx2 = Math.sqrt(Math.max(0, 1.0 - x * x));
+      let f = 1.0;
+      for (let i = 1; i <= m; i++) {
+        pmm *= f * somx2;
+        f += 2.0;
+      }
+    }
+    if (l === m) return pmm;
+    let pmmp1 = x * (2 * m + 1) * pmm;
+    if (l === m + 1) return pmmp1;
+    let pll = 0;
+    for (let ll = m + 2; ll <= l; ll++) {
+      pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+      pmm = pmmp1;
+      pmmp1 = pll;
+    }
+    return pll;
+  }
+
+  const ORBITAL_LABELS = {
+    "0,0": "s",
+    "1,0": "pz", "1,1": "px", "1,-1": "py",
+    "2,0": "dz²", "2,1": "dxz", "2,-1": "dyz", "2,2": "dx²-y²", "2,-2": "dxy",
+    "3,0": "fz³", "3,1": "fxz²", "3,-1": "fyz²", "3,2": "fz(x²-y²)", "3,-2": "fxyz", "3,3": "fx(x²-3y²)", "3,-3": "fy(3x²-y²)"
+  };
+
+  function getOrbitalLabel(n, l, m) {
+    const base = ORBITAL_LABELS[`${l},${m}`] ?? `${L_LETTERS[l]}(m=${m})`;
+    return `${n}${base}`;
+  }
+
+  function realSphericalHarmonic(l, m, x, y, z, r) {
+    if (l === 0) return 0.28209479177387814; // 1 / sqrt(4 pi)
+    if (r < 1e-12) return 0;
+    const invR = 1 / r;
+    const nx = x * invR, ny = y * invR, nz = z * invR;
+
+    if (l === 1) {
+      const c = 0.4886025119029199; // sqrt(3 / 4pi)
+      if (m === 0) return c * nz;
+      if (m === 1) return c * nx;
+      return c * ny;
+    }
+    if (l === 2) {
+      if (m === 0) return 0.31539156525252005 * (2 * nz * nz - nx * nx - ny * ny);
+      if (m === 1) return 1.0925484305920792 * nx * nz;
+      if (m === -1) return 1.0925484305920792 * ny * nz;
+      if (m === 2) return 0.5462742152960396 * (nx * nx - ny * ny);
+      return 1.0925484305920792 * nx * ny;
+    }
+    if (l === 3) {
+      if (m === 0) return 0.3731763325901154 * nz * (2 * nz * nz - 3 * nx * nx - 3 * ny * ny);
+      if (m === 1) return 0.4570457994644658 * nx * (4 * nz * nz - nx * nx - ny * ny);
+      if (m === -1) return 0.4570457994644658 * ny * (4 * nz * nz - nx * nx - ny * ny);
+      if (m === 2) return 1.445305721320277 * nz * (nx * nx - ny * ny);
+      if (m === -2) return 2.890611442640554 * nx * ny * nz;
+      if (m === 3) return 0.5900435899266435 * nx * (nx * nx - 3 * ny * ny);
+      return 0.5900435899266435 * ny * (3 * nx * nx - ny * ny);
+    }
+
+    // General fallback for l >= 4
+    const am = Math.abs(m);
+    const norm = Math.sqrt(((2 * l + 1) / (4 * Math.PI)) * (fact(l - am) / fact(l + am)));
+    const p = assocLegendre(l, am, nz);
+    if (m === 0) return norm * p;
+    const phi = Math.atan2(ny, nx);
+    return Math.SQRT2 * norm * p * (m > 0 ? Math.cos(am * phi) : Math.sin(am * phi));
+  }
+
+  function radialWavefunction(n, l, zeff, r) {
+    const a = (2 * zeff) / n;
+    const rho = a * r;
+    const norm = Math.sqrt(Math.pow(a, 3) * fact(n - l - 1) / (2 * n * fact(n + l)));
+    const lag = assocLaguerre(n - l - 1, 2 * l + 1, rho);
+    return norm * Math.exp(-0.5 * rho) * Math.pow(rho, l) * lag;
+  }
+
+  // Build fast evaluator closure for an atom configuration
+  function createFieldEvaluator(atomState) {
+    const el = ELEMENTS[atomState.Z - 1];
+    const mode = atomState.fieldMode; // "prob", "psi", "total", "custom"
+
+    if (mode === "total") {
+      // Distribute electrons across real m sub-orbitals by Hund's rule
+      const terms = [];
+      for (const sub of el.subshells) {
+        const mOrder = [0];
+        for (let k = 1; k <= sub.l; k++) { mOrder.push(k, -k); }
+        const mCounts = new Array(mOrder.length).fill(0);
+        let rem = sub.occ;
+        for (let pass = 0; pass < 2 && rem > 0; pass++) {
+          for (let idx = 0; idx < mOrder.length && rem > 0; idx++) {
+            mCounts[idx]++;
+            rem--;
+          }
+        }
+        const a = (2 * sub.zeff) / sub.n;
+        const norm = Math.sqrt(Math.pow(a, 3) * fact(sub.n - sub.l - 1) / (2 * sub.n * fact(sub.n + sub.l)));
+        terms.push({
+          n: sub.n, l: sub.l, a, norm,
+          mActive: mOrder.map((m, idx) => ({ m, occ: mCounts[idx] })).filter(x => x.occ > 0)
+        });
+      }
+      return {
+        signed: false,
+        evalPoint(x, y, z) {
+          const r = Math.sqrt(x * x + y * y + z * z);
+          let rhoTotal = 0;
+          for (let t = 0; t < terms.length; t++) {
+            const term = terms[t];
+            const rho = term.a * r;
+            const R = term.norm * Math.exp(-0.5 * rho) * Math.pow(rho, term.l) *
+                      assocLaguerre(term.n - term.l - 1, 2 * term.l + 1, rho);
+            const R2 = R * R;
+            let angSum = 0;
+            for (let j = 0; j < term.mActive.length; j++) {
+              const ma = term.mActive[j];
+              const Y = realSphericalHarmonic(term.l, ma.m, x, y, z, r);
+              angSum += ma.occ * Y * Y;
+            }
+            rhoTotal += R2 * angSum;
+          }
+          return rhoTotal;
+        },
+        describe() {
+          return `Total ρ(r) (${el.Z} e⁻)`;
+        },
+        suggestedExtent() {
+          const v = el.valence;
+          return Math.min(24, Math.max(4, Math.round((v.n * v.n * 2.3 / Math.max(1, v.zeff * 0.55)) * 2) / 2));
+        }
+      };
+    }
+
+    // Single orbital mode ("prob", "psi", or "custom")
+    let n = atomState.n, l = atomState.l, m = atomState.m;
+    let zeff = el.valence.zeff;
+    if (mode !== "custom") {
+      // Find matching subshell or fall back to valence
+      const sub = el.subshells.find(s => s.n === n && s.l === l) || el.valence;
+      n = sub.n;
+      l = sub.l;
+      zeff = sub.zeff;
+      if (Math.abs(m) > l) m = 0;
+    } else {
+      // Scale effective nuclear charge roughly for custom orbital
+      const match = el.subshells.find(s => s.n === n && s.l === l);
+      zeff = match ? match.zeff : Math.max(1, el.Z * 0.35 / n + 0.65);
+    }
+
+    const a = (2 * zeff) / n;
+    const norm = Math.sqrt(Math.pow(a, 3) * fact(n - l - 1) / (2 * n * fact(n + l)));
+    const isSigned = (mode === "psi") || (mode === "custom" && atomState.customSigned);
+
+    return {
+      signed: isSigned,
+      zeff, n, l, m,
+      evalPoint(x, y, z) {
+        const r = Math.sqrt(x * x + y * y + z * z);
+        const rho = a * r;
+        const R = norm * Math.exp(-0.5 * rho) * Math.pow(rho, l) *
+                  assocLaguerre(n - l - 1, 2 * l + 1, rho);
+        const psi = R * realSphericalHarmonic(l, m, x, y, z, r);
+        return isSigned ? psi : psi * psi;
+      },
+      describe() {
+        const orb = getOrbitalLabel(n, l, m);
+        return isSigned ? `ψ(${orb}), Zeff=${zeff.toFixed(2)}` : `|ψ(${orb})|², Zeff=${zeff.toFixed(2)}`;
+      },
+      suggestedExtent() {
+        return Math.min(24, Math.max(4, Math.round((n * (n + 1.5) * 1.45 / Math.pow(zeff, 0.72)) * 2) / 2));
+      }
+    };
+  }
+
+  // =========================================================================
+  // 3. COLORMAPS
+  // =========================================================================
+  function lerpColor(stops, t) {
+    const u = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(u));
+    const f = u - i;
+    const c0 = stops[i], c1 = stops[i + 1];
+    return [
+      Math.round(c0[0] + (c1[0] - c0[0]) * f),
+      Math.round(c0[1] + (c1[1] - c0[1]) * f),
+      Math.round(c0[2] + (c1[2] - c0[2]) * f)
+    ];
+  }
+
+  const PALETTES = {
+    inferno: [
+      [8, 6, 20], [52, 16, 102], [130, 32, 110], [202, 64, 72], [248, 146, 28], [252, 245, 164]
+    ],
+    viridis: [
+      [18, 10, 48], [49, 54, 130], [38, 118, 142], [44, 176, 126], [148, 214, 72], [250, 232, 56]
+    ],
+    diverging: [
+      [28, 78, 216], [56, 189, 248], [18, 25, 40], [244, 114, 182], [225, 29, 72]
+    ]
+  };
+
+  function samplePalette(paletteName, value, maxAbs, isSigned) {
+    if (isSigned || paletteName === "diverging") {
+      const denom = Math.max(1e-12, maxAbs);
+      const norm = isSigned
+        ? 0.5 + 0.5 * Math.sign(value) * Math.pow(Math.min(1, Math.abs(value) / denom), 0.55)
+        : Math.pow(Math.min(1, Math.max(0, value) / denom), 0.45);
+      return lerpColor(PALETTES.diverging, isSigned ? norm : 0.5 + 0.5 * norm);
+    }
+    const denom = Math.max(1e-12, maxAbs);
+    const t = Math.pow(Math.min(1, Math.max(0, value) / denom), 0.42);
+    return lerpColor(PALETTES[paletteName], t);
+  }
+
+  // =========================================================================
+  // 4. SURFACE NETS 3D ISOSURFACE EXTRACTOR
+  // =========================================================================
+  function extractSurfaceNets(grid, N, L, iso, invert) {
+    const strideY = N + 1;
+    const strideZ = (N + 1) * (N + 1);
+    const h = (2 * L) / N;
+    const sign = invert ? -1 : 1;
+
+    const val = (i, j, k) => grid[i + strideY * j + strideZ * k] * sign;
+
+    const cellVert = new Int32Array(N * N * N).fill(-1);
+    const verts = [];
+
+    const edgeOffsets = [
+      [[0,0,0],[1,0,0]], [[0,1,0],[1,1,0]], [[0,0,1],[1,0,1]], [[0,1,1],[1,1,1]],
+      [[0,0,0],[0,1,0]], [[1,0,0],[1,1,0]], [[0,0,1],[0,1,1]], [[1,0,1],[1,1,1]],
+      [[0,0,0],[0,0,1]], [[1,0,0],[1,0,1]], [[0,1,0],[0,1,1]], [[1,1,0],[1,1,1]]
+    ];
+
+    for (let k = 0; k < N; k++) {
+      for (let j = 0; j < N; j++) {
+        for (let i = 0; i < N; i++) {
+          let mask = 0;
+          const corners = [
+            val(i, j, k), val(i+1, j, k), val(i, j+1, k), val(i+1, j+1, k),
+            val(i, j, k+1), val(i+1, j, k+1), val(i, j+1, k+1), val(i+1, j+1, k+1)
+          ];
+          for (let c = 0; c < 8; c++) {
+            if (corners[c] > iso) mask |= (1 << c);
+          }
+          if (mask === 0 || mask === 255) continue;
+
+          let sx = 0, sy = 0, sz = 0, cnt = 0;
+          for (let e = 0; e < 12; e++) {
+            const [a, b] = edgeOffsets[e];
+            const va = corners[a[0] + 2 * a[1] + 4 * a[2]];
+            const vb = corners[b[0] + 2 * b[1] + 4 * b[2]];
+            if ((va > iso) !== (vb > iso)) {
+              const t = (iso - va) / (vb - va);
+              sx += a[0] + (b[0] - a[0]) * t;
+              sy += a[1] + (b[1] - a[1]) * t;
+              sz += a[2] + (b[2] - a[2]) * t;
+              cnt++;
+            }
+          }
+          if (cnt > 0) {
+            const idx = verts.length / 3;
+            cellVert[i + N * (j + N * k)] = idx;
+            verts.push(
+              -L + (i + sx / cnt) * h,
+              -L + (j + sy / cnt) * h,
+              -L + (k + sz / cnt) * h
+            );
+          }
+        }
+      }
+    }
+
+    if (verts.length === 0) return { positions: new Float32Array(0), normals: new Float32Array(0) };
+
+    const cellAt = (i, j, k) => cellVert[i + N * (j + N * k)];
+    const quads = [];
+
+    // X-edges
+    for (let k = 1; k < N; k++) {
+      for (let j = 1; j < N; j++) {
+        for (let i = 0; i < N; i++) {
+          const in0 = val(i, j, k) > iso;
+          const in1 = val(i + 1, j, k) > iso;
+          if (in0 === in1) continue;
+          const c0 = cellAt(i, j - 1, k - 1);
+          const c1 = cellAt(i, j, k - 1);
+          const c2 = cellAt(i, j, k);
+          const c3 = cellAt(i, j - 1, k);
+          if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+          if (in0) quads.push(c0, c1, c2, c3);
+          else quads.push(c0, c3, c2, c1);
+        }
+      }
+    }
+    // Y-edges
+    for (let k = 1; k < N; k++) {
+      for (let j = 0; j < N; j++) {
+        for (let i = 1; i < N; i++) {
+          const in0 = val(i, j, k) > iso;
+          const in1 = val(i, j + 1, k) > iso;
+          if (in0 === in1) continue;
+          const c0 = cellAt(i - 1, j, k - 1);
+          const c1 = cellAt(i - 1, j, k);
+          const c2 = cellAt(i, j, k);
+          const c3 = cellAt(i, j, k - 1);
+          if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+          if (in0) quads.push(c0, c1, c2, c3);
+          else quads.push(c0, c3, c2, c1);
+        }
+      }
+    }
+    // Z-edges
+    for (let k = 0; k < N; k++) {
+      for (let j = 1; j < N; j++) {
+        for (let i = 1; i < N; i++) {
+          const in0 = val(i, j, k) > iso;
+          const in1 = val(i, j, k + 1) > iso;
+          if (in0 === in1) continue;
+          const c0 = cellAt(i - 1, j - 1, k);
+          const c1 = cellAt(i, j - 1, k);
+          const c2 = cellAt(i, j, k);
+          const c3 = cellAt(i - 1, j, k);
+          if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+          if (in0) quads.push(c0, c1, c2, c3);
+          else quads.push(c0, c3, c2, c1);
+        }
+      }
+    }
+
+    // One mild Laplacian smoothing pass for clean appearance
+    const vCount = verts.length / 3;
+    const sum = new Float32Array(verts.length);
+    const deg = new Uint16Array(vCount);
+    for (let q = 0; q < quads.length; q += 4) {
+      for (let k = 0; k < 4; k++) {
+        const a = quads[q + k];
+        const b = quads[q + ((k + 1) & 3)];
+        sum[3 * a] += verts[3 * b]; sum[3 * a + 1] += verts[3 * b + 1]; sum[3 * a + 2] += verts[3 * b + 2];
+        sum[3 * b] += verts[3 * a]; sum[3 * b + 1] += verts[3 * a + 1]; sum[3 * b + 2] += verts[3 * a + 2];
+        deg[a]++; deg[b]++;
+      }
+    }
+    for (let v = 0; v < vCount; v++) {
+      if (deg[v] > 0) {
+        const inv = 1 / deg[v];
+        verts[3 * v]     = verts[3 * v]     * 0.55 + sum[3 * v]     * inv * 0.45;
+        verts[3 * v + 1] = verts[3 * v + 1] * 0.55 + sum[3 * v + 1] * inv * 0.45;
+        verts[3 * v + 2] = verts[3 * v + 2] * 0.55 + sum[3 * v + 2] * inv * 0.45;
+      }
+    }
+
+    // Compute smooth vertex normals
+    const vNorm = new Float32Array(verts.length);
+    const addTriNorm = (a, b, c) => {
+      const ax = verts[3*b] - verts[3*a], ay = verts[3*b+1] - verts[3*a+1], az = verts[3*b+2] - verts[3*a+2];
+      const bx = verts[3*c] - verts[3*a], by = verts[3*c+1] - verts[3*a+1], bz = verts[3*c+2] - verts[3*a+2];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      vNorm[3*a] += nx; vNorm[3*a+1] += ny; vNorm[3*a+2] += nz;
+      vNorm[3*b] += nx; vNorm[3*b+1] += ny; vNorm[3*b+2] += nz;
+      vNorm[3*c] += nx; vNorm[3*c+1] += ny; vNorm[3*c+2] += nz;
+    };
+    for (let q = 0; q < quads.length; q += 4) {
+      addTriNorm(quads[q], quads[q+1], quads[q+2]);
+      addTriNorm(quads[q], quads[q+2], quads[q+3]);
+    }
+    for (let v = 0; v < vCount; v++) {
+      const nx = vNorm[3*v], ny = vNorm[3*v+1], nz = vNorm[3*v+2];
+      const len = Math.hypot(nx, ny, nz) || 1;
+      vNorm[3*v] /= len; vNorm[3*v+1] /= len; vNorm[3*v+2] /= len;
+    }
+
+    // Emit triangles
+    const triCount = (quads.length / 4) * 2;
+    const positions = new Float32Array(triCount * 9);
+    const normals = new Float32Array(triCount * 9);
+    let ptr = 0;
+    const pushVert = (vi) => {
+      positions[ptr]   = verts[3*vi];
+      positions[ptr+1] = verts[3*vi+1];
+      positions[ptr+2] = verts[3*vi+2];
+      normals[ptr]     = vNorm[3*vi];
+      normals[ptr+1]   = vNorm[3*vi+1];
+      normals[ptr+2]   = vNorm[3*vi+2];
+      ptr += 3;
+    };
+    for (let q = 0; q < quads.length; q += 4) {
+      const a = quads[q], b = quads[q+1], c = quads[q+2], d = quads[q+3];
+      pushVert(a); pushVert(b); pushVert(c);
+      pushVert(a); pushVert(c); pushVert(d);
+    }
+
+    return { positions, normals };
+  }
+
+  // =========================================================================
+  // 5. MARCHING SQUARES FOR 2D ISOSURFACE SLICE CONTOURS
+  // =========================================================================
+  function marchingSquaresSegments(field2D, M, threshold) {
+    const segs = [];
+    const stride = M + 1;
+    for (let j = 0; j < M; j++) {
+      for (let i = 0; i < M; i++) {
+        const v00 = field2D[i + stride * j];
+        const v10 = field2D[(i + 1) + stride * j];
+        const v11 = field2D[(i + 1) + stride * (j + 1)];
+        const v01 = field2D[i + stride * (j + 1)];
+        const b0 = v00 > threshold ? 1 : 0;
+        const b1 = v10 > threshold ? 2 : 0;
+        const b2 = v11 > threshold ? 4 : 0;
+        const b3 = v01 > threshold ? 8 : 0;
+        const mask = b0 | b1 | b2 | b3;
+        if (mask === 0 || mask === 15) continue;
+
+        const pts = [];
+        // Bottom (0->1), Right (1->2), Top (3->2), Left (0->3)
+        if ((b0 !== 0) !== (b1 !== 0)) pts.push([i + (threshold - v00) / (v10 - v00), j]);
+        if ((b1 !== 0) !== (b2 !== 0)) pts.push([i + 1, j + (threshold - v10) / (v11 - v10)]);
+        if ((b3 !== 0) !== (b2 !== 0)) pts.push([i + (threshold - v01) / (v11 - v01), j + 1]);
+        if ((b0 !== 0) !== (b3 !== 0)) pts.push([i, j + (threshold - v00) / (v01 - v00)]);
+
+        if (pts.length === 2) {
+          segs.push(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+        } else if (pts.length === 4) {
+          // Saddle disambiguation
+          const avg = 0.25 * (v00 + v10 + v11 + v01);
+          if ((avg > threshold) === (b0 !== 0)) {
+            segs.push(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+            segs.push(pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+          } else {
+            segs.push(pts[0][0], pts[0][1], pts[3][0], pts[3][1]);
+            segs.push(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+          }
+        }
+      }
+    }
+    return segs;
+  }
+
+  // =========================================================================
+  // 6. WEBGL 3D RENDERER (WITH CLEAN CANVAS2D FALLBACK)
+  // =========================================================================
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function mat4LookAt(eye, center, up) {
+    let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+    let zLen = Math.hypot(zx, zy, zz) || 1;
+    zx /= zLen; zy /= zLen; zz /= zLen;
+
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    let xLen = Math.hypot(xx, xy, xz) || 1;
+    xx /= xLen; xy /= xLen; xz /= xLen;
+
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  class Atom3DView {
+    constructor(canvas, camera) {
+      this.canvas = canvas;
+      this.camera = camera;
+      this.meshes = []; // { positions, normals, color:[r,g,b], count }
+      this.sliceTextures = {}; // X, Y, Z -> WebGLTexture or ImageData
+      this.extent = 8;
+      this.slices = { x: 0, y: 0, z: 0 };
+      this.showSlices = true;
+      this.gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+      if (this.gl) {
+        this.initGL();
+      }
+      this.bindEvents();
+    }
+
+    bindEvents() {
+      let dragging = false, lx = 0, ly = 0;
+      this.canvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lx = e.clientX; ly = e.clientY;
+        this.canvas.setPointerCapture(e.pointerId);
+      });
+      this.canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        this.camera.yaw -= dx * 0.008;
+        this.camera.pitch = Math.max(-1.45, Math.min(1.45, this.camera.pitch + dy * 0.008));
+        onCameraChanged(this.camera);
+      });
+      const up = () => { dragging = false; };
+      this.canvas.addEventListener("pointerup", up);
+      this.canvas.addEventListener("pointercancel", up);
+      this.canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        this.camera.distFactor = Math.max(1.2, Math.min(4.8, this.camera.distFactor * (1 + e.deltaY * 0.001)));
+        onCameraChanged(this.camera);
+      }, { passive: false });
+      this.canvas.addEventListener("dblclick", () => {
+        this.camera.yaw = 0.72;
+        this.camera.pitch = 0.42;
+        this.camera.distFactor = 2.45;
+        onCameraChanged(this.camera);
+      });
+    }
+
+    initGL() {
+      const gl = this.gl;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      const link = (vs, fs) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        return p;
+      };
+
+      // Lit mesh shader
+      this.meshProg = link(
+        `attribute vec3 aPos;
+         attribute vec3 aNorm;
+         uniform mat4 uMVP;
+         varying vec3 vNorm;
+         varying vec3 vPos;
+         void main() {
+           vNorm = aNorm;
+           vPos = aPos;
+           gl_Position = uMVP * vec4(aPos, 1.0);
+         }`,
+        `precision mediump float;
+         varying vec3 vNorm;
+         varying vec3 vPos;
+         uniform vec3 uColor;
+         uniform vec3 uEye;
+         void main() {
+           vec3 N = normalize(vNorm);
+           if (!gl_FrontFacing) N = -N;
+           vec3 V = normalize(uEye - vPos);
+           vec3 L1 = normalize(vec3(0.6, 0.8, 0.9));
+           vec3 L2 = normalize(vec3(-0.7, -0.3, -0.4));
+           float diff1 = max(dot(N, L1), 0.0);
+           float diff2 = max(dot(N, L2), 0.0) * 0.35;
+           vec3 H = normalize(L1 + V);
+           float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.38;
+           float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.22;
+           vec3 col = uColor * (0.28 + 0.72 * diff1 + diff2) + vec3(spec) + uColor * rim;
+           gl_FragColor = vec4(col, 1.0);
+         }`
+      );
+
+      // Line shader (axes & box)
+      this.lineProg = link(
+        `attribute vec3 aPos;
+         attribute vec3 aCol;
+         uniform mat4 uMVP;
+         varying vec3 vCol;
+         void main() {
+           vCol = aCol;
+           gl_Position = uMVP * vec4(aPos, 1.0);
+         }`,
+        `precision mediump float;
+         varying vec3 vCol;
+         void main() { gl_FragColor = vec4(vCol, 1.0); }`
+      );
+
+      // Textured slice plane shader
+      this.sliceProg = link(
+        `attribute vec3 aPos;
+         attribute vec2 aUV;
+         uniform mat4 uMVP;
+         varying vec2 vUV;
+         void main() {
+           vUV = aUV;
+           gl_Position = uMVP * vec4(aPos, 1.0);
+         }`,
+        `precision mediump float;
+         varying vec2 vUV;
+         uniform sampler2D uTex;
+         void main() {
+           gl_FragColor = texture2D(uTex, vUV);
+         }`
+      );
+
+      this.lineBuf = gl.createBuffer();
+      this.slicePosBuf = gl.createBuffer();
+      this.sliceUVBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.sliceUVBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 1,1, 0,0, 1,1, 0,1]), gl.STATIC_DRAW);
+
+      for (const axis of ["X", "Y", "Z"]) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        this.sliceTextures[axis] = tex;
+      }
+    }
+
+    setMeshes(meshList) {
+      if (!this.gl) {
+        this.meshes = meshList;
+        return;
+      }
+      const gl = this.gl;
+      for (const m of this.meshes) {
+        if (m.posBuf) gl.deleteBuffer(m.posBuf);
+        if (m.normBuf) gl.deleteBuffer(m.normBuf);
+      }
+      this.meshes = meshList.map(m => {
+        const posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, m.positions, gl.STATIC_DRAW);
+        const normBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, m.normals, gl.STATIC_DRAW);
+        return {
+          posBuf, normBuf,
+          count: m.positions.length / 3,
+          color: m.color
+        };
+      });
+    }
+
+    updateSliceTexture(axis, rgbaBytes, size) {
+      if (!this.gl) return;
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.sliceTextures[axis]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgbaBytes);
+    }
+
+    render() {
+      const rect = this.canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(10, Math.round(rect.width * dpr));
+      const h = Math.max(10, Math.round(rect.height * dpr));
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w;
+        this.canvas.height = h;
+      }
+
+      if (!this.gl) return;
+      const gl = this.gl;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.028, 0.043, 0.078, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const L = this.extent;
+      const dist = L * this.camera.distFactor;
+      const cp = Math.cos(this.camera.pitch), sp = Math.sin(this.camera.pitch);
+      const cy = Math.cos(this.camera.yaw), sy = Math.sin(this.camera.yaw);
+      // Z-up spherical orbit
+      const eye = [dist * cp * cy, dist * cp * sy, dist * sp];
+      const proj = mat4Perspective(0.68, w / h, L * 0.05, L * 20);
+      const view = mat4LookAt(eye, [0, 0, 0], [0, 0, 1]);
+      const mvp = mat4Mul(proj, view);
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+
+      // 1. Draw bounding cube & RGB axes
+      const bCol = [0.22, 0.30, 0.44];
+      const cubeCorners = [
+        [-L,-L,-L],[L,-L,-L], [L,-L,-L],[L,L,-L], [L,L,-L],[-L,L,-L], [-L,L,-L],[-L,-L,-L],
+        [-L,-L, L],[L,-L, L], [L,-L, L],[L,L, L], [L,L, L],[-L,L, L], [-L,L, L],[-L,-L, L],
+        [-L,-L,-L],[-L,-L, L], [L,-L,-L],[L,-L, L], [L,L,-L],[L,L, L], [-L,L,-L],[-L,L, L]
+      ];
+      const lineData = [];
+      for (const p of cubeCorners) lineData.push(p[0], p[1], p[2], bCol[0], bCol[1], bCol[2]);
+      // Axes through origin
+      const axL = L * 1.12;
+      lineData.push(-axL,0,0, 0.95,0.3,0.3,  axL,0,0, 0.95,0.3,0.3);
+      lineData.push(0,-axL,0, 0.25,0.85,0.45, 0,axL,0, 0.25,0.85,0.45);
+      lineData.push(0,0,-axL, 0.35,0.65,0.98, 0,0,axL, 0.35,0.65,0.98);
+
+      gl.useProgram(this.lineProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, "uMVP"), false, mvp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineData), gl.DYNAMIC_DRAW);
+      const aLPos = gl.getAttribLocation(this.lineProg, "aPos");
+      const aLCol = gl.getAttribLocation(this.lineProg, "aCol");
+      gl.enableVertexAttribArray(aLPos);
+      gl.enableVertexAttribArray(aLCol);
+      gl.vertexAttribPointer(aLPos, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(aLCol, 3, gl.FLOAT, false, 24, 12);
+      gl.drawArrays(gl.LINES, 0, lineData.length / 6);
+      gl.disableVertexAttribArray(aLCol);
+
+      // 2. Draw opaque 3D isosurface meshes
+      gl.useProgram(this.meshProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, "uMVP"), false, mvp);
+      gl.uniform3fv(gl.getUniformLocation(this.meshProg, "uEye"), eye);
+      const aPos = gl.getAttribLocation(this.meshProg, "aPos");
+      const aNorm = gl.getAttribLocation(this.meshProg, "aNorm");
+      const uColor = gl.getUniformLocation(this.meshProg, "uColor");
+
+      for (const m of this.meshes) {
+        if (m.count === 0) continue;
+        gl.uniform3fv(uColor, m.color);
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.posBuf);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.normBuf);
+        gl.enableVertexAttribArray(aNorm);
+        gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, m.count);
+      }
+      gl.disableVertexAttribArray(aNorm);
+
+      // 3. Draw translucent X, Y, Z slice planes intersecting the isosurface
+      if (this.showSlices) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.useProgram(this.sliceProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(this.sliceProg, "uMVP"), false, mvp);
+        const sPosLoc = gl.getAttribLocation(this.sliceProg, "aPos");
+        const sUVLoc = gl.getAttribLocation(this.sliceProg, "aUV");
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.sliceUVBuf);
+        gl.enableVertexAttribArray(sUVLoc);
+        gl.vertexAttribPointer(sUVLoc, 2, gl.FLOAT, false, 0, 0);
+
+        const { x: x0, y: y0, z: z0 } = this.slices;
+        const planes = [
+          {
+            axis: "X",
+            dist: Math.abs(eye[0] - x0),
+            verts: [x0,-L,-L, x0,L,-L, x0,L,L, x0,-L,-L, x0,L,L, x0,-L,L]
+          },
+          {
+            axis: "Y",
+            dist: Math.abs(eye[1] - y0),
+            verts: [-L,y0,-L, L,y0,-L, L,y0,L, -L,y0,-L, L,y0,L, -L,y0,L]
+          },
+          {
+            axis: "Z",
+            dist: Math.abs(eye[2] - z0),
+            verts: [-L,-L,z0, L,-L,z0, L,L,z0, -L,-L,z0, L,L,z0, -L,L,z0]
+          }
+        ].sort((a, b) => b.dist - a.dist);
+
+        for (const p of planes) {
+          gl.bindTexture(gl.TEXTURE_2D, this.sliceTextures[p.axis]);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.slicePosBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.verts), gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(sPosLoc);
+          gl.vertexAttribPointer(sPosLoc, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+        gl.disableVertexAttribArray(sUVLoc);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. 2D SLICE RENDERING & CONTOUR OVERLAY
+  // =========================================================================
+  const SLICE_RES = 128; // matches 128x128 power-of-2 WebGL texture
+
+  function computeAndDrawSlice(panel, evaluator, axis, fixedCoord, otherCoords, L, iso, paletteName) {
+    const M = SLICE_RES;
+    const grid2D = new Float32Array((M + 1) * (M + 1));
+    const step = (2 * L) / M;
+    let maxAbs = 1e-12;
+
+    for (let j = 0; j <= M; j++) {
+      const v = -L + j * step;
+      for (let i = 0; i <= M; i++) {
+        const u = -L + i * step;
+        let val = 0;
+        if (axis === "X") val = evaluator.evalPoint(fixedCoord, u, v);
+        else if (axis === "Y") val = evaluator.evalPoint(u, fixedCoord, v);
+        else val = evaluator.evalPoint(u, v, fixedCoord);
+        grid2D[i + (M + 1) * j] = val;
+        const av = Math.abs(val);
+        if (av > maxAbs) maxAbs = av;
+      }
+    }
+
+    // Build 128x128 pixel RGBA for both 2D heatmap and 3D translucent slice plane
+    const texBytes = new Uint8Array(M * M * 4);
+    const imgData = new ImageData(M, M);
+    const stride = M + 1;
+
+    for (let py = 0; py < M; py++) {
+      const gy = M - 1 - py; // canvas y=0 is top (+vertical axis)
+      for (let px = 0; px < M; px++) {
+        const val = 0.25 * (
+          grid2D[px + stride * gy] + grid2D[px + 1 + stride * gy] +
+          grid2D[px + stride * (gy + 1)] + grid2D[px + 1 + stride * (gy + 1)]
+        );
+        const [r, g, b] = samplePalette(paletteName, val, maxAbs, evaluator.signed);
+        const idx = (py * M + px) * 4;
+        imgData.data[idx] = r;
+        imgData.data[idx + 1] = g;
+        imgData.data[idx + 2] = b;
+        imgData.data[idx + 3] = 255;
+
+        // 3D texture row order: row 0 = bottom (-vertical axis)
+        const tidx = (gy * M + px) * 4;
+        const nearIso = Math.abs(Math.abs(val) - iso) < iso * 0.14;
+        texBytes[tidx]     = nearIso ? 255 : r;
+        texBytes[tidx + 1] = nearIso ? 255 : g;
+        texBytes[tidx + 2] = nearIso ? 255 : b;
+        texBytes[tidx + 3] = nearIso ? 235 : 92;
+      }
+    }
+
+    // Draw onto 2D slice canvas with axes, contours, and crosshairs
+    const canvas = panel.canvas;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const padL = 34, padR = 10, padT = 10, padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    ctx.fillStyle = "#0b101b";
+    ctx.fillRect(0, 0, W, H);
+
+    // Offscreen blit of heatmap
+    if (!panel.offscreen) {
+      panel.offscreen = document.createElement("canvas");
+      panel.offscreen.width = M;
+      panel.offscreen.height = M;
+      panel.offCtx = panel.offscreen.getContext("2d");
+    }
+    panel.offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(panel.offscreen, padL, padT, plotW, plotH);
+
+    // Helper to convert grid coords [0..M] to canvas coords
+    const gxToPx = (gx) => padL + (gx / M) * plotW;
+    const gyToPy = (gy) => padT + (1 - gy / M) * plotH;
+    const worldToPx = (w) => padL + ((w + L) / (2 * L)) * plotW;
+    const worldToPy = (w) => padT + (1 - (w + L) / (2 * L)) * plotH;
+
+    // Crosshairs for the other two slice planes
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    const cx = worldToPx(otherCoords[0]);
+    const cy = worldToPy(otherCoords[1]);
+    ctx.beginPath();
+    ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH);
+    ctx.moveTo(padL, cy); ctx.lineTo(padL + plotW, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Isosurface contour lines (+iso and -iso if signed)
+    const drawContour = (thresh, color, dashed) => {
+      const segs = marchingSquaresSegments(grid2D, M, thresh);
+      if (segs.length === 0) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.0;
+      if (dashed) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i += 4) {
+        ctx.moveTo(gxToPx(segs[i]), gyToPy(segs[i + 1]));
+        ctx.lineTo(gxToPx(segs[i + 2]), gyToPy(segs[i + 3]));
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    drawContour(iso, "#ffffff", false);
+    if (evaluator.signed) {
+      drawContour(-iso, "#fde047", true);
+    }
+
+    // Plot border & axis labels
+    ctx.strokeStyle = "#334466";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    ctx.fillStyle = "#8fa3c4";
+    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const hLabel = axis === "X" ? "Y" : "X";
+    const vLabel = axis === "Z" ? "Y" : "Z";
+
+    // X-axis ticks
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (const frac of [0, 0.5, 1]) {
+      const val = -L + frac * 2 * L;
+      const px = padL + frac * plotW;
+      ctx.fillText(val === 0 ? `0 (${hLabel})` : val.toFixed(1), px, padT + plotH + 5);
+    }
+    // Y-axis ticks
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const frac of [0, 0.5, 1]) {
+      const val = -L + frac * 2 * L;
+      const py = padT + (1 - frac) * plotH;
+      ctx.fillText(val === 0 ? vLabel : val.toFixed(1), padL - 4, py);
+    }
+
+    panel.meta = { L, padL, padT, plotW, plotH, grid2D, M };
+    return { texBytes, maxAbs };
+  }
+
+  // =========================================================================
+  // 8. APPLICATION STATE & UI WIRING
+  // =========================================================================
+  const state = {
+    mode: "single", // "single" | "compare"
+    sync: true,
+    palette: "inferno",
+    showSlices3d: true,
+    global: {
+      iso: 0.002,
+      extent: 8.0,
+      x: 0,
+      y: 0,
+      z: 0
+    },
+    atoms: [
+      {
+        id: 0, label: "Atom A",
+        Z: 6, fieldMode: "psi", n: 2, l: 1, m: 0, customSigned: true,
+        iso: 0.02, extent: 7.0, x: 0, y: 0, z: 0,
+        camera: { yaw: 0.72, pitch: 0.42, distFactor: 2.45 }
+      },
+      {
+        id: 1, label: "Atom B",
+        Z: 14, fieldMode: "psi", n: 3, l: 1, m: 0, customSigned: true,
+        iso: 0.02, extent: 10.0, x: 0, y: 0, z: 0,
+        camera: { yaw: 0.72, pitch: 0.42, distFactor: 2.45 }
+      }
+    ]
+  };
+
+  // DOM Elements
+  const workspace = document.getElementById("workspace");
+  const modeToggle = document.getElementById("modeToggle");
+  const presetSelect = document.getElementById("presetSelect");
+  const syncWrap = document.getElementById("syncWrap");
+  const syncCheck = document.getElementById("syncCheck");
+  const syncNote = document.getElementById("syncNote");
+  const gIsoSlider = document.getElementById("gIsoSlider");
+  const gIsoLabel = document.getElementById("gIsoLabel");
+  const gExtentSlider = document.getElementById("gExtentSlider");
+  const gExtentLabel = document.getElementById("gExtentLabel");
+  const gXSlider = document.getElementById("gXSlider");
+  const gYSlider = document.getElementById("gYSlider");
+  const gZSlider = document.getElementById("gZSlider");
+  const gXLabel = document.getElementById("gXLabel");
+  const gYLabel = document.getElementById("gYLabel");
+  const gZLabel = document.getElementById("gZLabel");
+  const showSlices3dCheck = document.getElementById("showSlices3dCheck");
+  const colormapSelect = document.getElementById("colormapSelect");
+
+  const atomCards = [];
+
+  function onCameraChanged(cam) {
+    if (state.mode === "compare" && state.sync) {
+      for (const a of state.atoms) {
+        a.camera.yaw = cam.yaw;
+        a.camera.pitch = cam.pitch;
+        a.camera.distFactor = cam.distFactor;
+      }
+      for (const card of atomCards) card.view3d.render();
+    } else {
+      for (const card of atomCards) {
+        if (card.atom.camera === cam) card.view3d.render();
+      }
+    }
+  }
+
+  function getAtomParams(atom) {
+    if (state.mode === "single" || state.sync) return state.global;
+    return atom;
+  }
+
+  function formatSci(v) {
+    if (v === 0) return "0";
+    if (Math.abs(v) >= 0.01 && Math.abs(v) < 1000) return v.toFixed(4);
+    return v.toExponential(2);
+  }
+
+  function populateSubshellOrbitalOptions(atom, orbSelect) {
+    const el = ELEMENTS[atom.Z - 1];
+    orbSelect.innerHTML = "";
+    const list = [];
+    if (atom.fieldMode === "custom") {
+      for (let n = 1; n <= 5; n++) {
+        for (let l = 0; l < n && l <= 3; l++) {
+          const ms = [0];
+          for (let k = 1; k <= l; k++) ms.push(k, -k);
+          for (const m of ms) list.push({ n, l, m });
+        }
+      }
+    } else {
+      for (const sub of el.subshells) {
+        const ms = [0];
+        for (let k = 1; k <= sub.l; k++) ms.push(k, -k);
+        for (const m of ms) list.push({ n: sub.n, l: sub.l, m });
+      }
+    }
+    for (const o of list) {
+      const opt = document.createElement("option");
+      opt.value = `${o.n},${o.l},${o.m}`;
+      opt.textContent = getOrbitalLabel(o.n, o.l, o.m);
+      if (o.n === atom.n && o.l === atom.l && o.m === atom.m) opt.selected = true;
+      orbSelect.appendChild(opt);
+    }
+    // Ensure valid selection
+    if (!orbSelect.value && list.length > 0) {
+      const last = list[list.length - 1];
+      atom.n = last.n; atom.l = last.l; atom.m = last.m;
+      orbSelect.value = `${last.n},${last.l},${last.m}`;
+    }
+  }
+
+  function buildAtomCard(atom, idx) {
+    const cardEl = document.createElement("article");
+    cardEl.className = "atom-card";
+
+    cardEl.innerHTML = `
+      <div class="atom-header">
+        <div class="atom-title-row">
+          <div class="atom-badge">
+            <span class="atom-tag ${idx === 1 ? "b" : ""}">${atom.label}</span>
+            <span class="atom-name-title"></span>
+          </div>
+          <div class="atom-meta"></div>
+        </div>
+        <div class="atom-selectors">
+          <select class="el-select" title="Select Element"></select>
+          <select class="mode-select" title="Select Scalar Field">
+            <option value="psi">Orbital ψ (Signed +/-)</option>
+            <option value="prob">Orbital Density |ψ|²</option>
+            <option value="total">Total Atom Density ρ(r)</option>
+            <option value="custom">Custom Orbital (n,l,m)</option>
+          </select>
+          <select class="orb-select" title="Select Orbital"></select>
+        </div>
+        <div class="local-overrides">
+          <div class="ctrl">
+            <div class="ctrl-head"><span>Local Iso</span><span class="ctrl-val l-iso-val"></span></div>
+            <input type="range" class="l-iso" min="-5.5" max="-0.3" step="0.02" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-head"><span>Box L (a₀)</span><span class="ctrl-val l-ext-val"></span></div>
+            <input type="range" class="l-ext" min="3" max="24" step="0.5" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-head"><span>X / Y / Z Slices</span><span class="ctrl-val l-xyz-val"></span></div>
+            <div class="inline-row">
+              <input type="range" class="l-x" min="-1" max="1" step="0.02" title="X slice" style="width:30%;" />
+              <input type="range" class="l-y" min="-1" max="1" step="0.02" title="Y slice" style="width:30%;" />
+              <input type="range" class="l-z" min="-1" max="1" step="0.02" title="Z slice" style="width:30%;" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="viz-body">
+        <div class="view-3d-wrap">
+          <canvas class="canvas-3d"></canvas>
+          <div class="overlay-3d">
+            <div class="legend-chip">
+              <span class="pos-legend"><span class="dot" style="background:#38bdf8;"></span> +Iso</span>
+              <span class="neg-legend"><span class="dot" style="background:#fb7185;"></span> -Iso</span>
+              <span style="color:#8fa3c4;">Drag rotate · Scroll zoom · Dbl-click reset</span>
+            </div>
+            <div class="legend-chip axis-legend">
+              <span style="color:#f87171;">X</span>
+              <span style="color:#4ade80;">Y</span>
+              <span style="color:#60a5fa;">Z</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slices-grid">
+          <div class="slice-panel" data-axis="X">
+            <div class="slice-head"><span>X-Slice (YZ plane)</span><span class="slice-coord">x = 0.00</span></div>
+            <div class="slice-canvas-wrap"><canvas width="240" height="240"></canvas></div>
+            <div class="slice-readout">Hover or click slice to inspect</div>
+          </div>
+          <div class="slice-panel" data-axis="Y">
+            <div class="slice-head"><span>Y-Slice (XZ plane)</span><span class="slice-coord">y = 0.00</span></div>
+            <div class="slice-canvas-wrap"><canvas width="240" height="240"></canvas></div>
+            <div class="slice-readout">Hover or click slice to inspect</div>
+          </div>
+          <div class="slice-panel" data-axis="Z">
+            <div class="slice-head"><span>Z-Slice (XY plane)</span><span class="slice-coord">z = 0.00</span></div>
+            <div class="slice-canvas-wrap"><canvas width="240" height="240"></canvas></div>
+            <div class="slice-readout">Hover or click slice to inspect</div>
+          </div>
+        </div>
+
+        <div class="colorbar-row">
+          <span class="cb-min">0</span>
+          <div class="colorbar"></div>
+          <span class="cb-max">max</span>
+          <span style="color:#fff;">━ +Iso</span>
+          <span class="cb-neg" style="color:#fde047;">┅ -Iso</span>
+        </div>
+      </div>
+    `;
+
+    const elSelect = cardEl.querySelector(".el-select");
+    for (const el of ELEMENTS) {
+      const opt = document.createElement("option");
+      opt.value = el.Z;
+      opt.textContent = `${el.Z} ${el.sym} — ${el.name}`;
+      if (el.Z === atom.Z) opt.selected = true;
+      elSelect.appendChild(opt);
+    }
+
+    const modeSelect = cardEl.querySelector(".mode-select");
+    const orbSelect = cardEl.querySelector(".orb-select");
+    modeSelect.value = atom.fieldMode;
+    populateSubshellOrbitalOptions(atom, orbSelect);
+
+    const view3d = new Atom3DView(cardEl.querySelector(".canvas-3d"), atom.camera);
+
+    const slicePanels = {};
+    cardEl.querySelectorAll(".slice-panel").forEach(sp => {
+      const axis = sp.dataset.axis;
+      const canvas = sp.querySelector("canvas");
+      const coordEl = sp.querySelector(".slice-coord");
+      const readoutEl = sp.querySelector(".slice-readout");
+      const panelObj = { axis, canvas, coordEl, readoutEl, meta: null };
+      slicePanels[axis] = panelObj;
+
+      // Hover & click interaction on 2D slice
+      const mapPointer = (e) => {
+        if (!panelObj.meta) return null;
+        const { L, padL, padT, plotW, plotH, grid2D, M } = panelObj.meta;
+        const rect = canvas.getBoundingClientRect();
+        const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const fx = (cx - padL) / plotW;
+        const fy = 1 - (cy - padT) / plotH;
+        if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null;
+        const u = -L + fx * 2 * L;
+        const v = -L + fy * 2 * L;
+        const gi = Math.min(M, Math.max(0, Math.round(fx * M)));
+        const gj = Math.min(M, Math.max(0, Math.round(fy * M)));
+        const val = grid2D[gi + (M + 1) * gj];
+        return { u, v, val };
+      };
+
+      canvas.addEventListener("pointermove", (e) => {
+        const hit = mapPointer(e);
+        if (!hit) return;
+        const hName = axis === "X" ? "y" : "x";
+        const vName = axis === "Z" ? "y" : "z";
+        readoutEl.textContent = `${hName}=${hit.u.toFixed(2)}, ${vName}=${hit.v.toFixed(2)} | f=${formatSci(hit.val)}`;
+      });
+
+      canvas.addEventListener("mouseleave", () => {
+        readoutEl.textContent = "Hover or click slice to inspect";
+      });
+
+      canvas.addEventListener("click", (e) => {
+        const hit = mapPointer(e);
+        if (!hit) return;
+        const target = getAtomParams(atom);
+        const L = target.extent;
+        const clamp = (val) => Math.max(-L, Math.min(L, val));
+        if (axis === "X") { target.y = clamp(hit.u); target.z = clamp(hit.v); }
+        else if (axis === "Y") { target.x = clamp(hit.u); target.z = clamp(hit.v); }
+        else { target.x = clamp(hit.u); target.y = clamp(hit.v); }
+        syncControlWidgetsFromState();
+        updateAtomCard(cardObj);
+        if (state.mode === "compare" && state.sync) {
+          for (const other of atomCards) if (other !== cardObj) updateAtomCard(other);
+        }
+      });
+    });
+
+    const cardObj = {
+      atom,
+      el: cardEl,
+      elSelect,
+      modeSelect,
+      orbSelect,
+      titleEl: cardEl.querySelector(".atom-name-title"),
+      metaEl: cardEl.querySelector(".atom-meta"),
+      localOverrides: cardEl.querySelector(".local-overrides"),
+      lIso: cardEl.querySelector(".l-iso"),
+      lIsoVal: cardEl.querySelector(".l-iso-val"),
+      lExt: cardEl.querySelector(".l-ext"),
+      lExtVal: cardEl.querySelector(".l-ext-val"),
+      lX: cardEl.querySelector(".l-x"),
+      lY: cardEl.querySelector(".l-y"),
+      lZ: cardEl.querySelector(".l-z"),
+      lXyzVal: cardEl.querySelector(".l-xyz-val"),
+      negLegend: cardEl.querySelector(".neg-legend"),
+      cbBar: cardEl.querySelector(".colorbar"),
+      cbMin: cardEl.querySelector(".cb-min"),
+      cbMax: cardEl.querySelector(".cb-max"),
+      cbNeg: cardEl.querySelector(".cb-neg"),
+      view3d,
+      slicePanels
+    };
+
+    // Element / mode / orbital listeners
+    elSelect.addEventListener("change", () => {
+      atom.Z = parseInt(elSelect.value, 10);
+      const elData = ELEMENTS[atom.Z - 1];
+      if (atom.fieldMode !== "custom") {
+        atom.n = elData.valence.n;
+        atom.l = elData.valence.l;
+        atom.m = 0;
+      }
+      populateSubshellOrbitalOptions(atom, orbSelect);
+      autoFitForAtom(cardObj);
+    });
+
+    modeSelect.addEventListener("change", () => {
+      atom.fieldMode = modeSelect.value;
+      populateSubshellOrbitalOptions(atom, orbSelect);
+      autoFitForAtom(cardObj);
+    });
+
+    orbSelect.addEventListener("change", () => {
+      const [n, l, m] = orbSelect.value.split(",").map(Number);
+      atom.n = n; atom.l = l; atom.m = m;
+      updateAtomCard(cardObj);
+    });
+
+    // Local override listeners (when Compare mode + Sync OFF)
+    cardObj.lIso.addEventListener("input", () => {
+      atom.iso = Math.pow(10, parseFloat(cardObj.lIso.value));
+      cardObj.lIsoVal.textContent = formatSci(atom.iso);
+      updateAtomCard(cardObj);
+    });
+    cardObj.lExt.addEventListener("input", () => {
+      atom.extent = parseFloat(cardObj.lExt.value);
+      cardObj.lExtVal.textContent = `${atom.extent.toFixed(1)} a₀`;
+      updateAtomCard(cardObj);
+    });
+    const onLocalSlice = () => {
+      atom.x = parseFloat(cardObj.lX.value) * atom.extent;
+      atom.y = parseFloat(cardObj.lY.value) * atom.extent;
+      atom.z = parseFloat(cardObj.lZ.value) * atom.extent;
+      updateAtomCard(cardObj);
+    };
+    cardObj.lX.addEventListener("input", onLocalSlice);
+    cardObj.lY.addEventListener("input", onLocalSlice);
+    cardObj.lZ.addEventListener("input", onLocalSlice);
+
+    return cardObj;
+  }
+
+  function updateColorbar(cardObj, maxAbs, isSigned) {
+    const pal = (isSigned || state.palette === "diverging") ? "diverging" : state.palette;
+    const stops = PALETTES[pal].map(c => `rgb(${c[0]},${c[1]},${c[2]})`).join(", ");
+    cardObj.cbBar.style.background = `linear-gradient(90deg, ${stops})`;
+    cardObj.cbMin.textContent = isSigned ? `-${formatSci(maxAbs)}` : "0";
+    cardObj.cbMax.textContent = formatSci(maxAbs);
+    cardObj.cbNeg.classList.toggle("hidden", !isSigned);
+    cardObj.negLegend.classList.toggle("hidden", !isSigned);
+  }
+
+  function updateAtomCard(cardObj) {
+    const atom = cardObj.atom;
+    const el = ELEMENTS[atom.Z - 1];
+    const params = getAtomParams(atom);
+    const L = params.extent;
+    const iso = params.iso;
+    const x0 = Math.max(-L, Math.min(L, params.x));
+    const y0 = Math.max(-L, Math.min(L, params.y));
+    const z0 = Math.max(-L, Math.min(L, params.z));
+
+    const evaluator = createFieldEvaluator(atom);
+    cardObj.orbSelect.disabled = (atom.fieldMode === "total");
+    cardObj.titleEl.textContent = `${el.name} (${el.sym}, Z=${el.Z})`;
+    cardObj.metaEl.innerHTML = `<span>Config: <b>${el.configStr}</b></span><span>Field: <b>${evaluator.describe()}</b></span>`;
+
+    // Sync local widget display
+    cardObj.lIso.value = Math.log10(Math.max(1e-6, atom.iso)).toFixed(2);
+    cardObj.lIsoVal.textContent = formatSci(atom.iso);
+    cardObj.lExt.value = atom.extent;
+    cardObj.lExtVal.textContent = `${atom.extent.toFixed(1)} a₀`;
+    cardObj.lX.value = x0 / L;
+    cardObj.lY.value = y0 / L;
+    cardObj.lZ.value = z0 / L;
+    cardObj.lXyzVal.textContent = `(${x0.toFixed(1)}, ${y0.toFixed(1)}, ${z0.toFixed(1)})`;
+
+    // 1. Evaluate 3D grid (N = 36 -> 37^3 = 50,653 points) for 3D isosurface
+    const N = 36;
+    const grid3D = new Float32Array((N + 1) * (N + 1) * (N + 1));
+    const h = (2 * L) / N;
+    const strideY = N + 1;
+    const strideZ = strideY * strideY;
+
+    for (let k = 0; k <= N; k++) {
+      const z = -L + k * h;
+      for (let j = 0; j <= N; j++) {
+        const y = -L + j * h;
+        const base = strideY * j + strideZ * k;
+        for (let i = 0; i <= N; i++) {
+          grid3D[base + i] = evaluator.evalPoint(-L + i * h, y, z);
+        }
+      }
+    }
+
+    const meshes = [];
+    const posMesh = extractSurfaceNets(grid3D, N, L, iso, false);
+    meshes.push({ ...posMesh, color: [0.22, 0.74, 0.97] });
+    if (evaluator.signed) {
+      const negMesh = extractSurfaceNets(grid3D, N, L, iso, true);
+      meshes.push({ ...negMesh, color: [0.98, 0.44, 0.52] });
+    }
+
+    cardObj.view3d.extent = L;
+    cardObj.view3d.slices = { x: x0, y: y0, z: z0 };
+    cardObj.view3d.showSlices = state.showSlices3d;
+    cardObj.view3d.setMeshes(meshes);
+
+    // 2. Compute & render the 3 orthogonal X, Y, Z slice panels + upload 3D slice textures
+    const resX = computeAndDrawSlice(cardObj.slicePanels.X, evaluator, "X", x0, [y0, z0], L, iso, state.palette);
+    const resY = computeAndDrawSlice(cardObj.slicePanels.Y, evaluator, "Y", y0, [x0, z0], L, iso, state.palette);
+    const resZ = computeAndDrawSlice(cardObj.slicePanels.Z, evaluator, "Z", z0, [x0, y0], L, iso, state.palette);
+
+    cardObj.slicePanels.X.coordEl.textContent = `x = ${x0.toFixed(2)} a₀`;
+    cardObj.slicePanels.Y.coordEl.textContent = `y = ${y0.toFixed(2)} a₀`;
+    cardObj.slicePanels.Z.coordEl.textContent = `z = ${z0.toFixed(2)} a₀`;
+
+    cardObj.view3d.updateSliceTexture("X", resX.texBytes, SLICE_RES);
+    cardObj.view3d.updateSliceTexture("Y", resY.texBytes, SLICE_RES);
+    cardObj.view3d.updateSliceTexture("Z", resZ.texBytes, SLICE_RES);
+    cardObj.view3d.render();
+
+    const maxSliceAbs = Math.max(resX.maxAbs, resY.maxAbs, resZ.maxAbs);
+    updateColorbar(cardObj, maxSliceAbs, evaluator.signed);
+  }
+
+  function estimateSuggestedIso(atom, L) {
+    const evaluator = createFieldEvaluator(atom);
+    // Sample radial/3D grid coarsely to find typical valence amplitude away from r=0 cusp
+    const M = 18;
+    const h = (2 * L) / M;
+    const vals = [];
+    for (let k = 0; k <= M; k++) {
+      const z = -L + k * h;
+      for (let j = 0; j <= M; j++) {
+        const y = -L + j * h;
+        for (let i = 0; i <= M; i++) {
+          const x = -L + i * h;
+          const r = Math.hypot(x, y, z);
+          if (atom.fieldMode === "total" && r < L * 0.12) continue; // skip core spike
+          vals.push(Math.abs(evaluator.evalPoint(x, y, z)));
+        }
+      }
+    }
+    vals.sort((a, b) => b - a);
+    const peak = vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.01))] || 0.01;
+    const target = Math.max(1e-5, Math.min(0.45, peak * 0.22));
+    return target;
+  }
+
+  function autoFitForAtom(cardObj) {
+    const atom = cardObj.atom;
+    const evaluator = createFieldEvaluator(atom);
+    const sugL = evaluator.suggestedExtent();
+    const sugIso = estimateSuggestedIso(atom, sugL);
+
+    if (state.mode === "single" || state.sync) {
+      state.global.extent = sugL;
+      state.global.iso = sugIso;
+      syncControlWidgetsFromState();
+      renderAllCards();
+    } else {
+      atom.extent = sugL;
+      atom.iso = sugIso;
+      updateAtomCard(cardObj);
+    }
+  }
+
+  function syncControlWidgetsFromState() {
+    const g = state.global;
+    gIsoSlider.value = Math.log10(Math.max(1e-6, g.iso)).toFixed(2);
+    gIsoLabel.textContent = formatSci(g.iso);
+    gExtentSlider.value = g.extent;
+    gExtentLabel.textContent = `${g.extent.toFixed(1)} a₀`;
+    gXSlider.value = g.x / g.extent;
+    gYSlider.value = g.y / g.extent;
+    gZSlider.value = g.z / g.extent;
+    gXLabel.textContent = `${g.x.toFixed(2)} a₀`;
+    gYLabel.textContent = `${g.y.toFixed(2)} a₀`;
+    gZLabel.textContent = `${g.z.toFixed(2)} a₀`;
+  }
+
+  function renderAllCards() {
+    const visibleCount = state.mode === "compare" ? 2 : 1;
+    for (let i = 0; i < visibleCount; i++) {
+      const card = atomCards[i];
+      card.localOverrides.classList.toggle("visible", state.mode === "compare" && !state.sync);
+      updateAtomCard(card);
+    }
+  }
+
+  function rebuildWorkspace() {
+    workspace.innerHTML = "";
+    atomCards.length = 0;
+    workspace.classList.toggle("two-atoms", state.mode === "compare");
+    syncWrap.style.display = state.mode === "compare" ? "inline-flex" : "none";
+    syncNote.textContent = state.mode === "compare"
+      ? (state.sync ? "(Synced A & B)" : "(Global disabled — see per-atom)")
+      : "";
+
+    const count = state.mode === "compare" ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const card = buildAtomCard(state.atoms[i], i);
+      atomCards.push(card);
+      workspace.appendChild(card.el);
+    }
+    syncControlWidgetsFromState();
+    renderAllCards();
+  }
+
+  // Global control events
+  modeToggle.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-mode]");
+    if (!btn) return;
+    state.mode = btn.dataset.mode;
+    modeToggle.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+    rebuildWorkspace();
+  });
+
+  syncCheck.addEventListener("change", () => {
+    state.sync = syncCheck.checked;
+    if (!state.sync) {
+      for (const a of state.atoms) {
+        a.iso = state.global.iso;
+        a.extent = state.global.extent;
+        a.x = state.global.x;
+        a.y = state.global.y;
+        a.z = state.global.z;
+      }
+    }
+    syncNote.textContent = state.sync ? "(Synced A & B)" : "(Independent A & B)";
+    renderAllCards();
+  });
+
+  gIsoSlider.addEventListener("input", () => {
+    state.global.iso = Math.pow(10, parseFloat(gIsoSlider.value));
+    gIsoLabel.textContent = formatSci(state.global.iso);
+    renderAllCards();
+  });
+
+  gExtentSlider.addEventListener("input", () => {
+    const newL = parseFloat(gExtentSlider.value);
+    state.global.extent = newL;
+    state.global.x = Math.max(-newL, Math.min(newL, state.global.x));
+    state.global.y = Math.max(-newL, Math.min(newL, state.global.y));
+    state.global.z = Math.max(-newL, Math.min(newL, state.global.z));
+    syncControlWidgetsFromState();
+    renderAllCards();
+  });
+
+  const onGlobalSlice = () => {
+    const L = state.global.extent;
+    state.global.x = parseFloat(gXSlider.value) * L;
+    state.global.y = parseFloat(gYSlider.value) * L;
+    state.global.z = parseFloat(gZSlider.value) * L;
+    syncControlWidgetsFromState();
+    renderAllCards();
+  };
+  gXSlider.addEventListener("input", onGlobalSlice);
+  gYSlider.addEventListener("input", onGlobalSlice);
+  gZSlider.addEventListener("input", onGlobalSlice);
+
+  document.getElementById("resetSlicesBtn").addEventListener("click", () => {
+    state.global.x = 0; state.global.y = 0; state.global.z = 0;
+    for (const a of state.atoms) { a.x = 0; a.y = 0; a.z = 0; }
+    syncControlWidgetsFromState();
+    renderAllCards();
+  });
+
+  document.getElementById("autoIsoBtn").addEventListener("click", () => {
+    state.global.iso = estimateSuggestedIso(state.atoms[0], state.global.extent);
+    for (const a of state.atoms) a.iso = estimateSuggestedIso(a, a.extent);
+    syncControlWidgetsFromState();
+    renderAllCards();
+  });
+
+  document.getElementById("autoExtentBtn").addEventListener("click", () => {
+    const eval0 = createFieldEvaluator(state.atoms[0]);
+    let sugL = eval0.suggestedExtent();
+    if (state.mode === "compare") {
+      const eval1 = createFieldEvaluator(state.atoms[1]);
+      sugL = Math.max(sugL, eval1.suggestedExtent());
+      state.atoms[0].extent = eval0.suggestedExtent();
+      state.atoms[1].extent = eval1.suggestedExtent();
+    }
+    state.global.extent = sugL;
+    syncControlWidgetsFromState();
+    renderAllCards();
+  });
+
+  showSlices3dCheck.addEventListener("change", () => {
+    state.showSlices3d = showSlices3dCheck.checked;
+    for (const c of atomCards) {
+      c.view3d.showSlices = state.showSlices3d;
+      c.view3d.render();
+    }
+  });
+
+  colormapSelect.addEventListener("change", () => {
+    state.palette = colormapSelect.value;
+    renderAllCards();
+  });
+
+  // Presets
+  presetSelect.addEventListener("change", () => {
+    const p = presetSelect.value;
+    if (!p) return;
+    if (p === "h_he") {
+      state.mode = "compare"; state.sync = true;
+      Object.assign(state.atoms[0], { Z: 1, fieldMode: "prob", n: 1, l: 0, m: 0 });
+      Object.assign(state.atoms[1], { Z: 2, fieldMode: "prob", n: 1, l: 0, m: 0 });
+      Object.assign(state.global, { extent: 4.5, iso: 0.015, x: 0, y: 0, z: 0 });
+    } else if (p === "c_si") {
+      state.mode = "compare"; state.sync = true;
+      Object.assign(state.atoms[0], { Z: 6, fieldMode: "psi", n: 2, l: 1, m: 0 });
+      Object.assign(state.atoms[1], { Z: 14, fieldMode: "psi", n: 3, l: 1, m: 0 });
+      Object.assign(state.global, { extent: 8.5, iso: 0.02, x: 0, y: 0, z: 0 });
+    } else if (p === "fe_cu") {
+      state.mode = "compare"; state.sync = true;
+      Object.assign(state.atoms[0], { Z: 26, fieldMode: "psi", n: 3, l: 2, m: 0 });
+      Object.assign(state.atoms[1], { Z: 29, fieldMode: "psi", n: 4, l: 0, m: 0 });
+      Object.assign(state.global, { extent: 10.0, iso: 0.015, x: 0, y: 0, z: 0 });
+    } else if (p === "ne_ar") {
+      state.mode = "compare"; state.sync = true;
+      Object.assign(state.atoms[0], { Z: 10, fieldMode: "total", n: 2, l: 1, m: 0 });
+      Object.assign(state.atoms[1], { Z: 18, fieldMode: "total", n: 3, l: 1, m: 0 });
+      Object.assign(state.global, { extent: 6.5, iso: 0.008, x: 0, y: 0, z: 0 });
+    } else if (p === "au_single") {
+      state.mode = "single";
+      Object.assign(state.atoms[0], { Z: 79, fieldMode: "psi", n: 5, l: 2, m: -2 });
+      Object.assign(state.global, { extent: 10.5, iso: 0.018, x: 0, y: 0, z: 0 });
+    } else if (p === "f_orbital") {
+      state.mode = "single";
+      Object.assign(state.atoms[0], { Z: 63, fieldMode: "psi", n: 4, l: 3, m: -2 });
+      Object.assign(state.global, { extent: 7.5, iso: 0.025, x: 0, y: 0, z: 0 });
+    }
+    syncCheck.checked = state.sync;
+    modeToggle.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+    rebuildWorkspace();
+    presetSelect.value = "";
+  });
+
+  // Resize observer for crisp 3D canvases
+  window.addEventListener("resize", () => {
+    for (const c of atomCards) c.view3d.render();
+  });
+
+  // Initial load: C 2pz in Single mode (or ready to switch to Compare)
+  state.global.extent = 6.5;
+  state.global.iso = 0.028;
+  rebuildWorkspace();
+})();
+</script>
+</body>
+</html>
