@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diatomic Orbital Overlap & XYZ Slice Explorer</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #121928;
+      --panel-2: #182236;
+      --border: #26344f;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #3b82f6;
+      --yellow: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header {
+      background: linear-gradient(180deg, #121b2e 0%, #0e1524 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: #1e2a42;
+    }
+
+    .btn.small {
+      padding: 3px 8px;
+      font-size: 0.72rem;
+    }
+
+    .btn.active {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    .controls-bar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 18px;
+      align-items: end;
+    }
+
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .ctrl-val {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.77rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    main {
+      padding: 16px 18px 28px;
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mol-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .mol-header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mol-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mol-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .tag {
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .tag.homo {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .tag.hetero {
+      background: rgba(250, 204, 21, 0.15);
+      color: var(--yellow);
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    .tag.sym {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .mol-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .mol-metrics span b {
+      color: var(--text);
+    }
+
+    .orbital-config-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .viz-grid {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .viz-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .view-3d-wrap {
+      position: relative;
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      height: 440px;
+    }
+
+    .view-3d-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    .view-3d-wrap canvas:active {
+      cursor: grabbing;
+    }
+
+    .overlay-3d {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .overlay-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+
+    .legend-chip {
+      background: rgba(11, 16, 27, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      backdrop-filter: blur(4px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .slices-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .slice-panel.wide {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 620px) {
+      .slices-grid {
+        grid-template-columns: 1fr;
+      }
+      .slice-panel.wide {
+        grid-column: span 1;
+      }
+    }
+
+    .slice-panel {
+      background: #0b101b;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .slice-coord {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #60a5fa;
+      font-size: 0.72rem;
+    }
+
+    .slice-canvas-wrap {
+      width: 100%;
+      max-width: 260px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+
+    .slice-panel.wide .slice-canvas-wrap {
+      max-width: 270px;
+    }
+
+    .slice-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 5px;
+      cursor: crosshair;
+    }
+
+    .slice-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.69rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    .colorbar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: #0b101b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      flex-wrap: wrap;
+    }
+
+    .colorbar {
+      flex: 1;
+      min-width: 110px;
+      height: 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <h1>Diatomic Orbital Overlap &amp; XYZ Slice Explorer</h1>
+    <p>Z horizontal (bond axis) · Y vertical · X out of screen — Blue (+) / Yellow (−) wavefunctions &amp; Green (constructive) / Red (destructive) interference</p>
+  </div>
+  <div class="header-actions">
+    <select id="moleculeSelect" title="Select Diatomic Molecule"></select>
+    <select id="displayModeSelect" title="Visualization Mode">
+      <option value="dual_ao">Overlapping Atomic Orbitals (ψA &amp; ψB)</option>
+      <option value="overlap_prod">Interference / Overlap Density (ψA · ψB)</option>
+      <option value="lcao_bond">Combined Wavefunction (cA·ψA + cB·ψB)</option>
+      <option value="lcao_dens">Combined Probability |ψMO|²</option>
+    </select>
+  </div>
+</header>
+
+<section class="controls-bar">
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Isovalue</span>
+      <span class="ctrl-val" id="isoLabel">0.0200</span>
+    </div>
+    <input type="range" id="isoSlider" min="-5.2" max="-0.3" step="0.02" value="-1.7" />
+    <div class="inline-row">
+      <button class="btn small" id="autoIsoBtn">Auto-Fit Iso</button>
+      <label class="check">
+        <input type="checkbox" id="translucentCheck" checked />
+        Translucent AOs
+      </label>
+      <label class="check" title="Show 3D Green (constructive) and Red (destructive) interference surfaces inside overlapping orbitals">
+        <input type="checkbox" id="showInterference3dCheck" checked />
+        3D Interference
+      </label>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Bond Distance R (Default = R<sub>e</sub>)</span>
+      <span class="ctrl-val" id="bondLabel">2.075 a₀</span>
+    </div>
+    <input type="range" id="bondSlider" min="1.0" max="7.5" step="0.02" value="2.075" />
+    <div class="inline-row">
+      <button class="btn small" id="resetReBtn">Reset to R<sub>e</sub></button>
+      <span class="ctrl-val" id="reAngLabel" style="color:var(--muted);">Rₑ = 1.098 Å</span>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>Box Half-Width L (a₀)</span>
+      <span class="ctrl-val" id="extentLabel">7.0 a₀</span>
+    </div>
+    <input type="range" id="extentSlider" min="3.5" max="20" step="0.5" value="7" />
+    <div class="inline-row">
+      <button class="btn small" id="autoExtentBtn">Auto-Fit Box</button>
+      <label class="check">
+        <input type="checkbox" id="showSlices3dCheck" checked />
+        Show Slices in 3D
+      </label>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-head">
+      <span>X-Slice (x₀) · Y-Slice (y₀) · Z-Slice (z₀)</span>
+      <span class="ctrl-val" id="xyzLabel">(0.0, 0.0, 0.0)</span>
+    </div>
+    <div class="inline-row">
+      <input type="range" id="xSlider" min="-1" max="1" step="0.01" value="0" title="X-Slice (YZ plane)" style="width:30%;" />
+      <input type="range" id="ySlider" min="-1" max="1" step="0.01" value="0" title="Y-Slice (XZ plane)" style="width:30%;" />
+      <input type="range" id="zSlider" min="-1" max="1" step="0.01" value="0" title="Z-Slice (XY plane)" style="width:30%;" />
+    </div>
+    <div class="inline-row" style="justify-content:space-between; margin-top:2px;">
+      <button class="btn small" id="centerSlicesBtn">Center (0,0,0)</button>
+      <button class="btn small" id="midZBtn">Midpoint z=0</button>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section class="mol-card">
+    <div class="mol-header">
+      <div class="mol-top-row">
+        <div class="mol-title">
+          <span id="molNameTitle">N₂ — Nitrogen</span>
+          <span class="tag homo" id="molTypeTag">Homonuclear</span>
+          <span class="tag sym" id="overlapSymTag">σ bonding</span>
+        </div>
+        <div class="mol-metrics" id="molMetrics"></div>
+      </div>
+
+      <div class="orbital-config-row">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Chemically Relevant Overlap Presets</span></div>
+          <select id="pairPresetSelect"></select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span id="atomALabel">Atom A (z = -R/2, Left)</span></div>
+          <select id="orbASelect"></select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span id="atomBLabel">Atom B (z = +R/2, Right)</span></div>
+          <select id="orbBSelect"></select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Phase &amp; Heteronuclear Mixing</span></div>
+          <div class="inline-row">
+            <button class="btn small" id="flipBBtn">Flip Atom B Phase</button>
+            <label class="check" title="Weight combined MO coefficients using Pauling electronegativity difference">
+              <input type="checkbox" id="enWeightCheck" checked />
+              χ Polarity
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viz-grid">
+      <div class="view-3d-wrap">
+        <canvas id="canvas3d"></canvas>
+        <div class="overlay-3d">
+          <div class="legend-chip" id="legend3d"></div>
+          <div class="legend-chip">
+            <span>Z: Horiz (A↔B)</span>
+            <span>· Y: Vert</span>
+            <span>· X: Out of Screen</span>
+          </div>
+        </div>
+        <div class="overlay-bottom">
+          <div class="legend-chip">Drag rotate · Scroll zoom · Double-click reset</div>
+          <div class="legend-chip" id="nucleiLegend">Nuclei at z = ±R/2</div>
+        </div>
+      </div>
+
+      <div class="slices-col">
+        <div class="slices-grid">
+          <div class="slice-panel wide" data-axis="X">
+            <div class="slice-head"><span>X-Slice (YZ Screen Plane: Z horiz, Y vert)</span><span class="slice-coord" id="coordX">x = 0.00 a₀</span></div>
+            <div class="slice-canvas-wrap"><canvas id="sliceX" width="260" height="260"></canvas></div>
+            <div class="slice-readout" id="readX">Hover or click slice to inspect</div>
+          </div>
+          <div class="slice-panel" data-axis="Y">
+            <div class="slice-head"><span>Y-Slice (XZ Plane: Z horiz, X vert)</span><span class="slice-coord" id="coordY">y = 0.00 a₀</span></div>
+            <div class="slice-canvas-wrap"><canvas id="sliceY" width="240" height="240"></canvas></div>
+            <div class="slice-readout" id="readY">Hover or click slice to inspect</div>
+          </div>
+          <div class="slice-panel" data-axis="Z">
+            <div class="slice-head"><span>Z-Slice (XY Cross-Section ⊥ bond)</span><span class="slice-coord" id="coordZ">z = 0.00 a₀</span></div>
+            <div class="slice-canvas-wrap"><canvas id="sliceZ" width="240" height="240"></canvas></div>
+            <div class="slice-readout" id="readZ">Hover or click slice to inspect</div>
+          </div>
+        </div>
+
+        <div class="colorbar-row">
+          <span id="cbMin">-max</span>
+          <div class="colorbar" id="cbBar"></div>
+          <span id="cbMax">+max</span>
+          <span id="cbLegendText"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const ANG_TO_BOHR = 1.8897261246;
+
+  // =========================================================================
+  // 1. ATOMIC PARAMETERS (Z = 1..54 + Pauling Electronegativities)
+  // =========================================================================
+  const ELEMENTS_RAW = [
+    [1,"H","Hydrogen",2.20],[2,"He","Helium",null],[3,"Li","Lithium",0.98],[4,"Be","Beryllium",1.57],
+    [5,"B","Boron",2.04],[6,"C","Carbon",2.55],[7,"N","Nitrogen",3.04],[8,"O","Oxygen",3.44],
+    [9,"F","Fluorine",3.98],[10,"Ne","Neon",null],[11,"Na","Sodium",0.93],[12,"Mg","Magnesium",1.31],
+    [13,"Al","Aluminum",1.61],[14,"Si","Silicon",1.90],[15,"P","Phosphorus",2.19],[16,"S","Sulfur",2.58],
+    [17,"Cl","Chlorine",3.16],[18,"Ar","Argon",null],[19,"K","Potassium",0.82],[20,"Ca","Calcium",1.00],
+    [21,"Sc","Scandium",1.36],[22,"Ti","Titanium",1.54],[23,"V","Vanadium",1.63],[24,"Cr","Chromium",1.66],
+    [25,"Mn","Manganese",1.55],[26,"Fe","Iron",1.83],[27,"Co","Cobalt",1.88],[28,"Ni","Nickel",1.91],
+    [29,"Cu","Copper",1.90],[30,"Zn","Zinc",1.65],[31,"Ga","Gallium",1.81],[32,"Ge","Germanium",2.01],
+    [33,"As","Arsenic",2.18],[34,"Se","Selenium",2.55],[35,"Br","Bromine",2.96],[36,"Kr","Krypton",3.00],
+    [37,"Rb","Rubidium",0.82],[38,"Sr","Strontium",0.95],[39,"Y","Yttrium",1.22],[40,"Zr","Zirconium",1.33],
+    [41,"Nb","Niobium",1.60],[42,"Mo","Molybdenum",2.16],[43,"Tc","Technetium",1.90],[44,"Ru","Ruthenium",2.20],
+    [45,"Rh","Rhodium",2.28],[46,"Pd","Palladium",2.20],[47,"Ag","Silver",1.93],[48,"Cd","Cadmium",1.69],
+    [49,"In","Indium",1.78],[50,"Sn","Tin",1.96],[51,"Sb","Antimony",2.05],[52,"Te","Tellurium",2.10],
+    [53,"I","Iodine",2.66],[54,"Xe","Xenon",2.60]
+  ];
+
+  const AUFBAU_ORDER = [
+    [1,0],[2,0],[2,1],[3,0],[3,1],[4,0],[3,2],[4,1],
+    [5,0],[4,2],[5,1],[6,0],[4,3],[5,2],[6,1]
+  ];
+  const L_LETTERS = ["s","p","d","f","g"];
+  const EXCEPTIONS = {
+    24: {"3d":5,"4s":1}, 29: {"3d":10,"4s":1},
+    41: {"4d":4,"5s":1}, 42: {"4d":5,"5s":1}, 44: {"4d":7,"5s":1},
+    45: {"4d":8,"5s":1}, 46: {"4d":10,"5s":0}, 47: {"4d":10,"5s":1}
+  };
+
+  const ORBITAL_NAMES = {
+    "0,0":"s",
+    "1,0":"pz","1,1":"px","1,-1":"py",
+    "2,0":"dz²","2,1":"dxz","2,-1":"dyz","2,2":"dx²-y²","2,-2":"dxy"
+  };
+
+  function getOrbitalLabel(n, l, m) {
+    return `${n}${ORBITAL_NAMES[`${l},${m}`] ?? L_LETTERS[l]}`;
+  }
+
+  function buildElement(Z, sym, name, en) {
+    let rem = Z;
+    const occMap = new Map();
+    for (const [n, l] of AUFBAU_ORDER) {
+      if (rem <= 0) break;
+      const cap = 2 * (2 * l + 1);
+      const take = Math.min(rem, cap);
+      occMap.set(`${n}${L_LETTERS[l]}`, { n, l, occ: take });
+      rem -= take;
+    }
+    if (EXCEPTIONS[Z]) {
+      for (const [sub, cnt] of Object.entries(EXCEPTIONS[Z])) {
+        const n = parseInt(sub[0], 10);
+        const l = L_LETTERS.indexOf(sub[1]);
+        if (cnt === 0) occMap.delete(sub);
+        else occMap.set(sub, { n, l, occ: cnt });
+      }
+    }
+    const subshells = Array.from(occMap.values()).sort((a, b) => (a.n - b.n) || (a.l - b.l));
+    const slaterGroup = (n, l) => (n === 1 ? 0 : (l <= 1 ? n * 2 - 1 : n * 2));
+    for (const target of subshells) {
+      const tg = slaterGroup(target.n, target.l);
+      let sigma = 0;
+      for (const other of subshells) {
+        let count = other.occ - (other === target ? 1 : 0);
+        if (count <= 0) continue;
+        const og = slaterGroup(other.n, other.l);
+        if (og > tg) continue;
+        if (og === tg) sigma += count * (target.n === 1 ? 0.30 : 0.35);
+        else if (target.l <= 1) sigma += count * (other.n === target.n - 1 ? 0.85 : 1.00);
+        else sigma += count * 1.00;
+      }
+      target.zeff = Math.max(0.5, Z - sigma);
+    }
+    return { Z, sym, name, en: en ?? 2.0, subshells };
+  }
+
+  const ELEMENTS_BY_SYM = {};
+  for (const [Z, sym, name, en] of ELEMENTS_RAW) {
+    ELEMENTS_BY_SYM[sym] = buildElement(Z, sym, name, en);
+  }
+
+  // =========================================================================
+  // 2. CURATED DIATOMIC MOLECULES WITH EXPERIMENTAL EQUILIBRIUM R_e (Å)
+  // =========================================================================
+  function valencePairs(symA, symB, nA, nB, isHomo) {
+    const pairs = [];
+    const label = (sym, n, l, m) => `${sym} ${getOrbitalLabel(n, l, m)}`;
+    const add = (key, name, la, ma, lb, mb, phaseB) => {
+      pairs.push({ key, name, nA, lA: la, mA: ma, nB, lB: lb, mB: mb, phaseB });
+    };
+
+    if (nA === 1 && nB === 1) {
+      add("s_bond", `1s – 1s (σ bonding)`, 0, 0, 0, 0, 1);
+      add("s_anti", `1s – 1s (σ* antibonding)`, 0, 0, 0, 0, -1);
+      return pairs;
+    }
+    if (nA === 1 && nB > 1) {
+      add("sp_bond", `${label(symA,1,0,0)} – ${label(symB,nB,1,0)} (σ bonding)`, 0, 0, 1, 0, -1);
+      add("sp_anti", `${label(symA,1,0,0)} – ${label(symB,nB,1,0)} (σ* antibonding)`, 0, 0, 1, 0, 1);
+      add("ss_bond", `${label(symA,1,0,0)} – ${label(symB,nB,0,0)} (σ bonding)`, 0, 0, 0, 0, 1);
+      add("ss_anti", `${label(symA,1,0,0)} – ${label(symB,nB,0,0)} (σ* antibonding)`, 0, 0, 0, 0, -1);
+      add("orth",    `${label(symA,1,0,0)} – ${label(symB,nB,1,1)} (orthogonal, S=0)`, 0, 0, 1, 1, 1);
+      return pairs;
+    }
+    if (nA > 1 && nB === 1) {
+      add("ps_bond", `${label(symA,nA,1,0)} – ${label(symB,1,0,0)} (σ bonding)`, 1, 0, 0, 0, 1);
+      add("ps_anti", `${label(symA,nA,1,0)} – ${label(symB,1,0,0)} (σ* antibonding)`, 1, 0, 0, 0, -1);
+      add("ss_bond", `${label(symA,nA,0,0)} – ${label(symB,1,0,0)} (σ bonding)`, 0, 0, 0, 0, 1);
+      add("ss_anti", `${label(symA,nA,0,0)} – ${label(symB,1,0,0)} (σ* antibonding)`, 0, 0, 0, 0, -1);
+      add("orth",    `${label(symA,nA,1,1)} – ${label(symB,1,0,0)} (orthogonal, S=0)`, 1, 1, 0, 0, 1);
+      return pairs;
+    }
+
+    // Both n >= 2: provide both bonding & antibonding for σ, πx, πy, s-s, and s-p
+    add("pz_bond", `${nA}pz – ${nB}pz (σ bonding)`, 1, 0, 1, 0, -1);
+    add("pz_anti", `${nA}pz – ${nB}pz (σ* antibonding)`, 1, 0, 1, 0, 1);
+    add("py_bond", `${nA}py – ${nB}py (π bonding, in-plane)`, 1, -1, 1, -1, 1);
+    add("py_anti", `${nA}py – ${nB}py (π* antibonding, in-plane)`, 1, -1, 1, -1, -1);
+    add("px_bond", `${nA}px – ${nB}px (π bonding, out-of-plane)`, 1, 1, 1, 1, 1);
+    add("px_anti", `${nA}px – ${nB}px (π* antibonding, out-of-plane)`, 1, 1, 1, 1, -1);
+    add("ss_bond", `${nA}s – ${nB}s (σ bonding)`, 0, 0, 0, 0, 1);
+    add("ss_anti", `${nA}s – ${nB}s (σ* antibonding)`, 0, 0, 0, 0, -1);
+    add("sp_bond", `${nA}s – ${nB}pz (σ s-p bonding)`, 0, 0, 1, 0, -1);
+    add("sp_anti", `${nA}s – ${nB}pz (σ* s-p antibonding)`, 0, 0, 1, 0, 1);
+    if (!isHomo) {
+      add("ps_bond", `${nA}pz – ${nB}s (σ p-s bonding)`, 1, 0, 0, 0, 1);
+      add("ps_anti", `${nA}pz – ${nB}s (σ* p-s antibonding)`, 1, 0, 0, 0, -1);
+    }
+    add("orth", `${nA}pz – ${nB}py (orthogonal, S=0)`, 1, 0, 1, -1, 1);
+    return pairs;
+  }
+
+  const MOLECULES = [
+    // Homonuclear
+    { id:"H2",  formula:"H₂",  name:"Hydrogen",      A:"H",  B:"H",  reA:0.741, homo:true,
+      pairs: valencePairs("H","H",1,1,true), defaultKey:"s_bond" },
+    { id:"Li2", formula:"Li₂", name:"Dilithium",     A:"Li", B:"Li", reA:2.673, homo:true,
+      pairs:[
+        { key:"ss_bond", name:"2s – 2s (σ bonding)", nA:2,lA:0,mA:0, nB:2,lB:0,mB:0, phaseB:1 },
+        { key:"ss_anti", name:"2s – 2s (σ* antibonding)", nA:2,lA:0,mA:0, nB:2,lB:0,mB:0, phaseB:-1 },
+        { key:"pz_bond", name:"2pz – 2pz (σ bonding)", nA:2,lA:1,mA:0, nB:2,lB:1,mB:0, phaseB:-1 },
+        { key:"pz_anti", name:"2pz – 2pz (σ* antibonding)", nA:2,lA:1,mA:0, nB:2,lB:1,mB:0, phaseB:1 }
+      ], defaultKey:"ss_bond" },
+    { id:"B2",  formula:"B₂",  name:"Diboron",       A:"B",  B:"B",  reA:1.590, homo:true,
+      pairs: valencePairs("B","B",2,2,true), defaultKey:"py_bond" },
+    { id:"C2",  formula:"C₂",  name:"Dicarbon",      A:"C",  B:"C",  reA:1.243, homo:true,
+      pairs: valencePairs("C","C",2,2,true), defaultKey:"py_bond" },
+    { id:"N2",  formula:"N₂",  name:"Nitrogen",      A:"N",  B:"N",  reA:1.098, homo:true,
+      pairs: valencePairs("N","N",2,2,true), defaultKey:"pz_bond" },
+    { id:"O2",  formula:"O₂",  name:"Oxygen",        A:"O",  B:"O",  reA:1.208, homo:true,
+      pairs: valencePairs("O","O",2,2,true), defaultKey:"py_anti" },
+    { id:"F2",  formula:"F₂",  name:"Fluorine",      A:"F",  B:"F",  reA:1.412, homo:true,
+      pairs: valencePairs("F","F",2,2,true), defaultKey:"pz_bond" },
+    { id:"P2",  formula:"P₂",  name:"Diphosphorus",  A:"P",  B:"P",  reA:1.893, homo:true,
+      pairs: valencePairs("P","P",3,3,true), defaultKey:"pz_bond" },
+    { id:"S2",  formula:"S₂",  name:"Disulfur",      A:"S",  B:"S",  reA:1.889, homo:true,
+      pairs: valencePairs("S","S",3,3,true), defaultKey:"py_anti" },
+    { id:"Cl2", formula:"Cl₂", name:"Chlorine",      A:"Cl", B:"Cl", reA:1.988, homo:true,
+      pairs: valencePairs("Cl","Cl",3,3,true), defaultKey:"pz_bond" },
+    { id:"Br2", formula:"Br₂", name:"Bromine",       A:"Br", B:"Br", reA:2.281, homo:true,
+      pairs: valencePairs("Br","Br",4,4,true), defaultKey:"pz_bond" },
+    { id:"I2",  formula:"I₂",  name:"Iodine",        A:"I",  B:"I",  reA:2.666, homo:true,
+      pairs: valencePairs("I","I",5,5,true), defaultKey:"pz_bond" },
+
+    // Heteronuclear
+    { id:"LiH", formula:"LiH", name:"Lithium Hydride",    A:"Li", B:"H",  reA:1.595, homo:false,
+      pairs: valencePairs("Li","H",2,1,false), defaultKey:"ss_bond" },
+    { id:"CH",  formula:"CH",  name:"Methylidyne",        A:"C",  B:"H",  reA:1.120, homo:false,
+      pairs: valencePairs("C","H",2,1,false), defaultKey:"ps_bond" },
+    { id:"NH",  formula:"NH",  name:"Imidogen",           A:"N",  B:"H",  reA:1.036, homo:false,
+      pairs: valencePairs("N","H",2,1,false), defaultKey:"ps_bond" },
+    { id:"OH",  formula:"OH",  name:"Hydroxyl",           A:"O",  B:"H",  reA:0.970, homo:false,
+      pairs: valencePairs("O","H",2,1,false), defaultKey:"ps_bond" },
+    { id:"HF",  formula:"HF",  name:"Hydrogen Fluoride",  A:"H",  B:"F",  reA:0.917, homo:false,
+      pairs: valencePairs("H","F",1,2,false), defaultKey:"sp_bond" },
+    { id:"HCl", formula:"HCl", name:"Hydrogen Chloride",  A:"H",  B:"Cl", reA:1.275, homo:false,
+      pairs: valencePairs("H","Cl",1,3,false), defaultKey:"sp_bond" },
+    { id:"HBr", formula:"HBr", name:"Hydrogen Bromide",   A:"H",  B:"Br", reA:1.414, homo:false,
+      pairs: valencePairs("H","Br",1,4,false), defaultKey:"sp_bond" },
+    { id:"HI",  formula:"HI",  name:"Hydrogen Iodide",    A:"H",  B:"I",  reA:1.609, homo:false,
+      pairs: valencePairs("H","I",1,5,false), defaultKey:"sp_bond" },
+    { id:"BeO", formula:"BeO", name:"Beryllium Oxide",    A:"Be", B:"O",  reA:1.331, homo:false,
+      pairs: valencePairs("Be","O",2,2,false), defaultKey:"sp_bond" },
+    { id:"CN",  formula:"CN",  name:"Cyano Radical",      A:"C",  B:"N",  reA:1.172, homo:false,
+      pairs: valencePairs("C","N",2,2,false), defaultKey:"pz_bond" },
+    { id:"CO",  formula:"CO",  name:"Carbon Monoxide",    A:"C",  B:"O",  reA:1.128, homo:false,
+      pairs: valencePairs("C","O",2,2,false), defaultKey:"pz_bond" },
+    { id:"NO",  formula:"NO",  name:"Nitric Oxide",       A:"N",  B:"O",  reA:1.151, homo:false,
+      pairs: valencePairs("N","O",2,2,false), defaultKey:"py_anti" },
+    { id:"SO",  formula:"SO",  name:"Sulfur Monoxide",    A:"S",  B:"O",  reA:1.481, homo:false,
+      pairs: valencePairs("S","O",3,2,false), defaultKey:"py_anti" },
+    { id:"SiO", formula:"SiO", name:"Silicon Monoxide",   A:"Si", B:"O",  reA:1.510, homo:false,
+      pairs: valencePairs("Si","O",3,2,false), defaultKey:"pz_bond" },
+    { id:"PN",  formula:"PN",  name:"Phosphorus Mononitride", A:"P", B:"N", reA:1.491, homo:false,
+      pairs: valencePairs("P","N",3,2,false), defaultKey:"pz_bond" },
+    { id:"ClF", formula:"ClF", name:"Chlorine Monofluoride", A:"Cl", B:"F", reA:1.628, homo:false,
+      pairs: valencePairs("Cl","F",3,2,false), defaultKey:"pz_bond" },
+    { id:"ICl", formula:"ICl", name:"Iodine Monochloride", A:"I", B:"Cl", reA:2.321, homo:false,
+      pairs: valencePairs("I","Cl",5,3,false), defaultKey:"pz_bond" },
+    { id:"NaCl", formula:"NaCl", name:"Sodium Chloride (gas)", A:"Na", B:"Cl", reA:2.361, homo:false,
+      pairs:[
+        { key:"sp_bond", name:"Na 3s – Cl 3pz (σ bonding)", nA:3,lA:0,mA:0, nB:3,lB:1,mB:0, phaseB:-1 },
+        { key:"sp_anti", name:"Na 3s – Cl 3pz (σ* antibonding)", nA:3,lA:0,mA:0, nB:3,lB:1,mB:0, phaseB:1 },
+        { key:"ss_bond", name:"Na 3s – Cl 3s (σ bonding)", nA:3,lA:0,mA:0, nB:3,lB:0,mB:0, phaseB:1 },
+        { key:"ss_anti", name:"Na 3s – Cl 3s (σ* antibonding)", nA:3,lA:0,mA:0, nB:3,lB:0,mB:0, phaseB:-1 }
+      ], defaultKey:"sp_bond" }
+  ];
+
+  // =========================================================================
+  // 3. HYDROGENIC / SLATER ATOMIC ORBITALS & OVERLAP INTEGRAL
+  // =========================================================================
+  const FACT = [1];
+  for (let i = 1; i <= 24; i++) FACT[i] = FACT[i - 1] * i;
+  const fact = (n) => FACT[n] ?? 1;
+
+  function assocLaguerre(k, alpha, x) {
+    if (k === 0) return 1;
+    if (k === 1) return 1 + alpha - x;
+    let l0 = 1, l1 = 1 + alpha - x;
+    for (let i = 2; i <= k; i++) {
+      const li = ((2 * i - 1 + alpha - x) * l1 - (i - 1 + alpha) * l0) / i;
+      l0 = l1; l1 = li;
+    }
+    return l1;
+  }
+
+  function realSphericalHarmonic(l, m, x, y, z, r) {
+    if (l === 0) return 0.28209479177387814;
+    if (r < 1e-12) return 0;
+    const invR = 1 / r;
+    const nx = x * invR, ny = y * invR, nz = z * invR;
+    if (l === 1) {
+      const c = 0.4886025119029199;
+      if (m === 0) return c * nz;
+      if (m === 1) return c * nx;
+      return c * ny;
+    }
+    if (l === 2) {
+      if (m === 0) return 0.31539156525252005 * (2 * nz * nz - nx * nx - ny * ny);
+      if (m === 1) return 1.0925484305920792 * nx * nz;
+      if (m === -1) return 1.0925484305920792 * ny * nz;
+      if (m === 2) return 0.5462742152960396 * (nx * nx - ny * ny);
+      return 1.0925484305920792 * nx * ny;
+    }
+    return 0;
+  }
+
+  function makeAtomicOrbitalFn(sym, n, l, m, sign) {
+    const el = ELEMENTS_BY_SYM[sym];
+    const sub = el.subshells.find(s => s.n === n && s.l === l);
+    const zeff = sub ? sub.zeff : Math.max(1.0, el.Z * 0.35 / n + 0.65);
+    const a = (2 * zeff) / n;
+    const norm = Math.sqrt(Math.pow(a, 3) * fact(n - l - 1) / (2 * n * fact(n + l)));
+    return {
+      zeff,
+      eval(x, y, z) {
+        const r = Math.hypot(x, y, z);
+        const rho = a * r;
+        const R = norm * Math.exp(-0.5 * rho) * Math.pow(rho, l) *
+                  assocLaguerre(n - l - 1, 2 * l + 1, rho);
+        return sign * R * realSphericalHarmonic(l, m, x, y, z, r);
+      }
+    };
+  }
+
+  function computeOverlapIntegral(fnA, lA, mA, fnB, lB, mB, R) {
+    if (mA !== mB) return 0;
+    const halfR = 0.5 * R;
+    const rhoMax = Math.max(8, 22 / Math.min(fnA.zeff, fnB.zeff) + 6);
+    const zMax = halfR + rhoMax;
+    const nRho = 72, nZ = 144;
+    const dRho = rhoMax / nRho;
+    const dZ = (2 * zMax) / nZ;
+    const phiWeight = mA === 0 ? 2 * Math.PI : Math.PI;
+    const useX = mA >= 0;
+
+    let sum = 0;
+    for (let ir = 0; ir < nRho; ir++) {
+      const rho = (ir + 0.5) * dRho;
+      const x = useX ? rho : 0;
+      const y = useX ? 0 : rho;
+      const w = phiWeight * rho * dRho * dZ;
+      for (let iz = 0; iz < nZ; iz++) {
+        const z = -zMax + (iz + 0.5) * dZ;
+        sum += fnA.eval(x, y, z + halfR) * fnB.eval(x, y, z - halfR) * w;
+      }
+    }
+    return sum;
+  }
+
+  function classifyOverlapSymmetry(mA, mB, S) {
+    if (mA !== mB || Math.abs(S) < 1e-4) return "Non-bonding / Orthogonal (S ≈ 0)";
+    const am = Math.abs(mA);
+    const sym = am === 0 ? "σ" : (am === 1 ? "π" : "δ");
+    return S >= 0 ? `${sym} bonding (constructive)` : `${sym}* antibonding (destructive)`;
+  }
+
+  // =========================================================================
+  // 4. PALETTES (BLUE/YELLOW WAVEFUNCTION, GREEN/RED INTERFERENCE)
+  // =========================================================================
+  function lerpColor(stops, t) {
+    const u = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(u));
+    const f = u - i;
+    const c0 = stops[i], c1 = stops[i + 1];
+    return [
+      Math.round(c0[0] + (c1[0] - c0[0]) * f),
+      Math.round(c0[1] + (c1[1] - c0[1]) * f),
+      Math.round(c0[2] + (c1[2] - c0[2]) * f)
+    ];
+  }
+
+  // Negative -> Yellow, Zero -> Dark, Positive -> Blue
+  // Negative interference -> Red, Zero -> Dark, Positive interference -> Green
+  const PALETTES = {
+    wavefunction: [[250, 204, 21], [180, 140, 14], [11, 16, 28], [29, 78, 216], [59, 130, 246]],
+    interference: [[239, 68, 68],  [153, 27, 27],  [11, 16, 28], [21, 128, 61], [34, 197, 94]],
+    density:      [[11, 16, 28],   [23, 55, 130],  [37, 99, 235], [59, 130, 246], [147, 197, 253]]
+  };
+
+  function samplePalette(palName, value, maxAbs, signed) {
+    const denom = Math.max(1e-12, maxAbs);
+    if (signed) {
+      const t = 0.5 + 0.5 * Math.sign(value) * Math.pow(Math.min(1, Math.abs(value) / denom), 0.52);
+      return lerpColor(PALETTES[palName], t);
+    }
+    const t = Math.pow(Math.min(1, Math.max(0, value) / denom), 0.42);
+    return lerpColor(PALETTES[palName], t);
+  }
+
+  function extractSurfaceNets(grid, N, L, iso, invert) {
+    const strideY = N + 1, strideZ = (N + 1) * (N + 1), h = (2 * L) / N;
+    const sign = invert ? -1 : 1;
+    const val = (i, j, k) => grid[i + strideY * j + strideZ * k] * sign;
+    const cellVert = new Int32Array(N * N * N).fill(-1);
+    const verts = [];
+
+    const edgeOffsets = [
+      [[0,0,0],[1,0,0]], [[0,1,0],[1,1,0]], [[0,0,1],[1,0,1]], [[0,1,1],[1,1,1]],
+      [[0,0,0],[0,1,0]], [[1,0,0],[1,1,0]], [[0,0,1],[0,1,1]], [[1,0,1],[1,1,1]],
+      [[0,0,0],[0,0,1]], [[1,0,0],[1,0,1]], [[0,1,0],[0,1,1]], [[1,1,0],[1,1,1]]
+    ];
+
+    for (let k = 0; k < N; k++) {
+      for (let j = 0; j < N; j++) {
+        for (let i = 0; i < N; i++) {
+          let mask = 0;
+          const corners = [
+            val(i,j,k), val(i+1,j,k), val(i,j+1,k), val(i+1,j+1,k),
+            val(i,j,k+1), val(i+1,j,k+1), val(i,j+1,k+1), val(i+1,j+1,k+1)
+          ];
+          for (let c = 0; c < 8; c++) if (corners[c] > iso) mask |= (1 << c);
+          if (mask === 0 || mask === 255) continue;
+
+          let sx = 0, sy = 0, sz = 0, cnt = 0;
+          for (let e = 0; e < 12; e++) {
+            const [a, b] = edgeOffsets[e];
+            const va = corners[a[0] + 2*a[1] + 4*a[2]];
+            const vb = corners[b[0] + 2*b[1] + 4*b[2]];
+            if ((va > iso) !== (vb > iso)) {
+              const t = (iso - va) / (vb - va);
+              sx += a[0] + (b[0] - a[0]) * t;
+              sy += a[1] + (b[1] - a[1]) * t;
+              sz += a[2] + (b[2] - a[2]) * t;
+              cnt++;
+            }
+          }
+          if (cnt > 0) {
+            cellVert[i + N * (j + N * k)] = verts.length / 3;
+            verts.push(-L + (i + sx / cnt) * h, -L + (j + sy / cnt) * h, -L + (k + sz / cnt) * h);
+          }
+        }
+      }
+    }
+
+    if (verts.length === 0) return { positions: new Float32Array(0), normals: new Float32Array(0) };
+
+    const cellAt = (i, j, k) => cellVert[i + N * (j + N * k)];
+    const quads = [];
+    for (let k = 1; k < N; k++) for (let j = 1; j < N; j++) for (let i = 0; i < N; i++) {
+      const in0 = val(i,j,k) > iso, in1 = val(i+1,j,k) > iso;
+      if (in0 === in1) continue;
+      const c0 = cellAt(i,j-1,k-1), c1 = cellAt(i,j,k-1), c2 = cellAt(i,j,k), c3 = cellAt(i,j-1,k);
+      if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+      if (in0) quads.push(c0,c1,c2,c3); else quads.push(c0,c3,c2,c1);
+    }
+    for (let k = 1; k < N; k++) for (let j = 0; j < N; j++) for (let i = 1; i < N; i++) {
+      const in0 = val(i,j,k) > iso, in1 = val(i,j+1,k) > iso;
+      if (in0 === in1) continue;
+      const c0 = cellAt(i-1,j,k-1), c1 = cellAt(i-1,j,k), c2 = cellAt(i,j,k), c3 = cellAt(i,j,k-1);
+      if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+      if (in0) quads.push(c0,c1,c2,c3); else quads.push(c0,c3,c2,c1);
+    }
+    for (let k = 0; k < N; k++) for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) {
+      const in0 = val(i,j,k) > iso, in1 = val(i,j,k+1) > iso;
+      if (in0 === in1) continue;
+      const c0 = cellAt(i-1,j-1,k), c1 = cellAt(i,j-1,k), c2 = cellAt(i,j,k), c3 = cellAt(i-1,j,k);
+      if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) continue;
+      if (in0) quads.push(c0,c1,c2,c3); else quads.push(c0,c3,c2,c1);
+    }
+
+    const vCount = verts.length / 3;
+    const sum = new Float32Array(verts.length), deg = new Uint16Array(vCount);
+    for (let q = 0; q < quads.length; q += 4) {
+      for (let k = 0; k < 4; k++) {
+        const a = quads[q + k], b = quads[q + ((k + 1) & 3)];
+        sum[3*a] += verts[3*b]; sum[3*a+1] += verts[3*b+1]; sum[3*a+2] += verts[3*b+2];
+        sum[3*b] += verts[3*a]; sum[3*b+1] += verts[3*a+1]; sum[3*b+2] += verts[3*a+2];
+        deg[a]++; deg[b]++;
+      }
+    }
+    for (let v = 0; v < vCount; v++) if (deg[v] > 0) {
+      const inv = 1 / deg[v];
+      verts[3*v] = verts[3*v]*0.55 + sum[3*v]*inv*0.45;
+      verts[3*v+1] = verts[3*v+1]*0.55 + sum[3*v+1]*inv*0.45;
+      verts[3*v+2] = verts[3*v+2]*0.55 + sum[3*v+2]*inv*0.45;
+    }
+
+    const vNorm = new Float32Array(verts.length);
+    const addTri = (a, b, c) => {
+      const ax = verts[3*b]-verts[3*a], ay = verts[3*b+1]-verts[3*a+1], az = verts[3*b+2]-verts[3*a+2];
+      const bx = verts[3*c]-verts[3*a], by = verts[3*c+1]-verts[3*a+1], bz = verts[3*c+2]-verts[3*a+2];
+      const nx = ay*bz - az*by, ny = az*bx - ax*bz, nz = ax*by - ay*bx;
+      vNorm[3*a] += nx; vNorm[3*a+1] += ny; vNorm[3*a+2] += nz;
+      vNorm[3*b] += nx; vNorm[3*b+1] += ny; vNorm[3*b+2] += nz;
+      vNorm[3*c] += nx; vNorm[3*c+1] += ny; vNorm[3*c+2] += nz;
+    };
+    for (let q = 0; q < quads.length; q += 4) {
+      addTri(quads[q], quads[q+1], quads[q+2]);
+      addTri(quads[q], quads[q+2], quads[q+3]);
+    }
+    for (let v = 0; v < vCount; v++) {
+      const len = Math.hypot(vNorm[3*v], vNorm[3*v+1], vNorm[3*v+2]) || 1;
+      vNorm[3*v] /= len; vNorm[3*v+1] /= len; vNorm[3*v+2] /= len;
+    }
+
+    const triCount = (quads.length / 4) * 2;
+    const positions = new Float32Array(triCount * 9), normals = new Float32Array(triCount * 9);
+    let ptr = 0;
+    const pushV = (vi) => {
+      positions[ptr] = verts[3*vi]; positions[ptr+1] = verts[3*vi+1]; positions[ptr+2] = verts[3*vi+2];
+      normals[ptr] = vNorm[3*vi]; normals[ptr+1] = vNorm[3*vi+1]; normals[ptr+2] = vNorm[3*vi+2];
+      ptr += 3;
+    };
+    for (let q = 0; q < quads.length; q += 4) {
+      pushV(quads[q]); pushV(quads[q+1]); pushV(quads[q+2]);
+      pushV(quads[q]); pushV(quads[q+2]); pushV(quads[q+3]);
+    }
+    return { positions, normals };
+  }
+
+  function marchingSquaresSegments(field2D, M, threshold) {
+    const segs = [], stride = M + 1;
+    for (let j = 0; j < M; j++) {
+      for (let i = 0; i < M; i++) {
+        const v00 = field2D[i + stride*j], v10 = field2D[i+1 + stride*j];
+        const v11 = field2D[i+1 + stride*(j+1)], v01 = field2D[i + stride*(j+1)];
+        const b0 = v00 > threshold ? 1 : 0, b1 = v10 > threshold ? 2 : 0;
+        const b2 = v11 > threshold ? 4 : 0, b3 = v01 > threshold ? 8 : 0;
+        const mask = b0 | b1 | b2 | b3;
+        if (mask === 0 || mask === 15) continue;
+
+        const pts = [];
+        if ((b0 !== 0) !== (b1 !== 0)) pts.push([i + (threshold - v00) / (v10 - v00), j]);
+        if ((b1 !== 0) !== (b2 !== 0)) pts.push([i + 1, j + (threshold - v10) / (v11 - v10)]);
+        if ((b3 !== 0) !== (b2 !== 0)) pts.push([i + (threshold - v01) / (v11 - v01), j + 1]);
+        if ((b0 !== 0) !== (b3 !== 0)) pts.push([i, j + (threshold - v00) / (v01 - v00)]);
+
+        if (pts.length === 2) {
+          segs.push(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+        } else if (pts.length === 4) {
+          const avg = 0.25 * (v00 + v10 + v11 + v01);
+          if ((avg > threshold) === (b0 !== 0)) {
+            segs.push(pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+          } else {
+            segs.push(pts[0][0], pts[0][1], pts[3][0], pts[3][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+          }
+        }
+      }
+    }
+    return segs;
+  }
+
+  // =========================================================================
+  // 5. WEBGL 3D RENDERER (Z HORIZONTAL, Y VERTICAL, X OUT OF SCREEN)
+  // =========================================================================
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, center, up) {
+    let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    const xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      out[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return out;
+  }
+
+  // Maps world (x, y, z) -> display (x_d = z, y_d = y, z_d = x)
+  // so Z is horizontal, Y is vertical, and +X comes out of the screen toward the viewer.
+  const M_WORLD_TO_DISPLAY = new Float32Array([
+    0, 0, 1, 0,
+    0, 1, 0, 0,
+    1, 0, 0, 0,
+    0, 0, 0, 1
+  ]);
+
+  function makeOctahedron(cx, cy, cz, rad) {
+    const p = [
+      [cx+rad,cy,cz],[cx-rad,cy,cz],[cx,cy+rad,cz],
+      [cx,cy-rad,cz],[cx,cy,cz+rad],[cx,cy,cz-rad]
+    ];
+    const faces = [
+      [0,2,4],[2,1,4],[1,3,4],[3,0,4],
+      [2,0,5],[1,2,5],[3,1,5],[0,3,5]
+    ];
+    const pos = new Float32Array(faces.length * 9);
+    const norm = new Float32Array(faces.length * 9);
+    let ptr = 0;
+    for (const [ia, ib, ic] of faces) {
+      const a = p[ia], b = p[ib], c = p[ic];
+      const nx = (b[1]-a[1])*(c[2]-a[2]) - (b[2]-a[2])*(c[1]-a[1]);
+      const ny = (b[2]-a[2])*(c[0]-a[0]) - (b[0]-a[0])*(c[2]-a[2]);
+      const nz = (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+      const l = Math.hypot(nx, ny, nz) || 1;
+      for (const v of [a, b, c]) {
+        pos[ptr] = v[0]; pos[ptr+1] = v[1]; pos[ptr+2] = v[2];
+        norm[ptr] = nx/l; norm[ptr+1] = ny/l; norm[ptr+2] = nz/l;
+        ptr += 3;
+      }
+    }
+    return { positions: pos, normals: norm };
+  }
+
+  class Diatomic3DView {
+    constructor(canvas) {
+      this.canvas = canvas;
+      // Small angle off straight-on X so Z=horiz, Y=vert, and X clearly protrudes toward viewer
+      this.camera = { yaw: 0.22, pitch: 0.16, distFactor: 2.35 };
+      this.opaqueMeshes = [];
+      this.transMeshes = [];
+      this.nucleiMeshes = [];
+      this.extent = 7;
+      this.bondR = 2.075;
+      this.slices = { x: 0, y: 0, z: 0 };
+      this.showSlices = true;
+      this.translucent = true;
+      this.sliceTextures = {};
+      this.gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+      if (this.gl) this.initGL();
+      this.bindEvents();
+    }
+
+    bindEvents() {
+      let drag = false, lx = 0, ly = 0;
+      this.canvas.addEventListener("pointerdown", e => {
+        drag = true; lx = e.clientX; ly = e.clientY;
+        this.canvas.setPointerCapture(e.pointerId);
+      });
+      this.canvas.addEventListener("pointermove", e => {
+        if (!drag) return;
+        this.camera.yaw -= (e.clientX - lx) * 0.008;
+        this.camera.pitch = Math.max(-1.45, Math.min(1.45, this.camera.pitch + (e.clientY - ly) * 0.008));
+        lx = e.clientX; ly = e.clientY;
+        this.render();
+      });
+      const up = () => { drag = false; };
+      this.canvas.addEventListener("pointerup", up);
+      this.canvas.addEventListener("pointercancel", up);
+      this.canvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        this.camera.distFactor = Math.max(1.1, Math.min(4.8, this.camera.distFactor * (1 + e.deltaY * 0.001)));
+        this.render();
+      }, { passive: false });
+      this.canvas.addEventListener("dblclick", () => {
+        this.camera = { yaw: 0.22, pitch: 0.16, distFactor: 2.35 };
+        this.render();
+      });
+    }
+
+    initGL() {
+      const gl = this.gl;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      const link = (vs, fs) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        return p;
+      };
+
+      this.meshProg = link(
+        `attribute vec3 aPos;
+         attribute vec3 aNorm;
+         uniform mat4 uMVP;
+         varying vec3 vNorm;
+         varying vec3 vPos;
+         void main() {
+           vNorm = aNorm;
+           vPos = aPos;
+           gl_Position = uMVP * vec4(aPos, 1.0);
+         }`,
+        `precision mediump float;
+         varying vec3 vNorm;
+         varying vec3 vPos;
+         uniform vec3 uColor;
+         uniform float uAlpha;
+         uniform vec3 uEye;
+         void main() {
+           vec3 N = normalize(vNorm);
+           if (!gl_FrontFacing) N = -N;
+           vec3 V = normalize(uEye - vPos);
+           vec3 L1 = normalize(vec3(0.8, 0.7, 0.4));
+           vec3 L2 = normalize(vec3(-0.4, -0.5, -0.6));
+           float diff1 = max(dot(N, L1), 0.0);
+           float diff2 = max(dot(N, L2), 0.0) * 0.35;
+           vec3 H = normalize(L1 + V);
+           float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.32;
+           float rim = pow(1.0 - max(dot(N, V), 0.0), 2.3) * 0.24;
+           vec3 col = uColor * (0.30 + 0.70 * diff1 + diff2) + vec3(spec) + uColor * rim;
+           gl_FragColor = vec4(col, uAlpha);
+         }`
+      );
+
+      this.lineProg = link(
+        `attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uMVP; varying vec3 vCol;
+         void main() { vCol = aCol; gl_Position = uMVP * vec4(aPos, 1.0); }`,
+        `precision mediump float; varying vec3 vCol;
+         void main() { gl_FragColor = vec4(vCol, 1.0); }`
+      );
+
+      this.sliceProg = link(
+        `attribute vec3 aPos; attribute vec2 aUV; uniform mat4 uMVP; varying vec2 vUV;
+         void main() { vUV = aUV; gl_Position = uMVP * vec4(aPos, 1.0); }`,
+        `precision mediump float; varying vec2 vUV; uniform sampler2D uTex;
+         void main() { gl_FragColor = texture2D(uTex, vUV); }`
+      );
+
+      this.lineBuf = gl.createBuffer();
+      this.slicePosBuf = gl.createBuffer();
+      this.sliceUVBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.sliceUVBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 1,1, 0,0, 1,1, 0,1]), gl.STATIC_DRAW);
+
+      for (const axis of ["X", "Y", "Z"]) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        this.sliceTextures[axis] = tex;
+      }
+    }
+
+    uploadMeshList(list) {
+      const gl = this.gl;
+      return list.map(m => {
+        const posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, m.positions, gl.STATIC_DRAW);
+        const normBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, m.normals, gl.STATIC_DRAW);
+        return { posBuf, normBuf, count: m.positions.length / 3, color: m.color };
+      });
+    }
+
+    setMeshes(opaqueList, transList, R, L) {
+      if (!this.gl) return;
+      const gl = this.gl;
+      for (const m of [...this.opaqueMeshes, ...this.transMeshes, ...this.nucleiMeshes]) {
+        gl.deleteBuffer(m.posBuf);
+        gl.deleteBuffer(m.normBuf);
+      }
+      this.opaqueMeshes = this.uploadMeshList(opaqueList);
+      this.transMeshes = this.uploadMeshList(transList);
+      const nucR = Math.max(0.14, L * 0.028);
+      const nucA = makeOctahedron(0, 0, -0.5 * R, nucR);
+      const nucB = makeOctahedron(0, 0,  0.5 * R, nucR);
+      this.nucleiMeshes = this.uploadMeshList([
+        { ...nucA, color: [0.92, 0.96, 1.0] },
+        { ...nucB, color: [0.92, 0.96, 1.0] }
+      ]);
+    }
+
+    updateSliceTexture(axis, rgbaBytes, size) {
+      if (!this.gl) return;
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.sliceTextures[axis]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgbaBytes);
+    }
+
+    render() {
+      const rect = this.canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(10, Math.round(rect.width * dpr));
+      const h = Math.max(10, Math.round(rect.height * dpr));
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w; this.canvas.height = h;
+      }
+      if (!this.gl) return;
+      const gl = this.gl;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.028, 0.043, 0.078, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const L = this.extent;
+      const dist = L * this.camera.distFactor;
+      const cp = Math.cos(this.camera.pitch), sp = Math.sin(this.camera.pitch);
+      const cy = Math.cos(this.camera.yaw), sy = Math.sin(this.camera.yaw);
+
+      // Display space: x_d = Z_world, y_d = Y_world, z_d = X_world (toward viewer)
+      const eyeD = [dist * cp * sy, dist * sp, dist * cp * cy];
+      const eyeWorld = [eyeD[2], eyeD[1], eyeD[0]];
+      const proj = mat4Perspective(0.68, w / h, L * 0.05, L * 20);
+      const viewD = mat4LookAt(eyeD, [0, 0, 0], [0, 1, 0]);
+      const mvp = mat4Mul(proj, mat4Mul(viewD, M_WORLD_TO_DISPLAY));
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+
+      // 1. Bounding box, neutral axes (Z horiz, Y vert, X out of screen), and bond line
+      const bCol = [0.20, 0.28, 0.42];
+      const cube = [
+        [-L,-L,-L],[L,-L,-L],[L,-L,-L],[L,L,-L],[L,L,-L],[-L,L,-L],[-L,L,-L],[-L,-L,-L],
+        [-L,-L,L],[L,-L,L],[L,-L,L],[L,L,L],[L,L,L],[-L,L,L],[-L,L,L],[-L,-L,L],
+        [-L,-L,-L],[-L,-L,L],[L,-L,-L],[L,-L,L],[L,L,-L],[L,L,L],[-L,L,-L],[-L,L,L]
+      ];
+      const lines = [];
+      for (const p of cube) lines.push(p[0], p[1], p[2], bCol[0], bCol[1], bCol[2]);
+      const axL = L * 1.12;
+      // X-axis (bright silver-white, negative side dimmer so +X out-of-screen is clear)
+      lines.push(-axL,0,0, 0.35,0.40,0.52,  0,0,0, 0.35,0.40,0.52);
+      lines.push(0,0,0, 0.92,0.95,1.0,  axL,0,0, 0.92,0.95,1.0);
+      // Y-axis (vertical, muted slate-cyan)
+      lines.push(0,-axL,0, 0.55,0.68,0.82, 0,axL,0, 0.55,0.68,0.82);
+      // Z-axis (horizontal bond axis)
+      lines.push(0,0,-axL, 0.55,0.68,0.82, 0,0,axL, 0.55,0.68,0.82);
+      // Bond line
+      lines.push(0,0,-0.5*this.bondR, 0.95,0.95,0.95, 0,0,0.5*this.bondR, 0.95,0.95,0.95);
+
+      gl.useProgram(this.lineProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.lineProg, "uMVP"), false, mvp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lines), gl.DYNAMIC_DRAW);
+      const aLPos = gl.getAttribLocation(this.lineProg, "aPos");
+      const aLCol = gl.getAttribLocation(this.lineProg, "aCol");
+      gl.enableVertexAttribArray(aLPos);
+      gl.enableVertexAttribArray(aLCol);
+      gl.vertexAttribPointer(aLPos, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(aLCol, 3, gl.FLOAT, false, 24, 12);
+      gl.drawArrays(gl.LINES, 0, lines.length / 6);
+      gl.disableVertexAttribArray(aLCol);
+
+      // 2. Opaque meshes (Nuclei + 3D interference core / solid MO)
+      gl.useProgram(this.meshProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(this.meshProg, "uMVP"), false, mvp);
+      gl.uniform3fv(gl.getUniformLocation(this.meshProg, "uEye"), eyeWorld);
+      const aPos = gl.getAttribLocation(this.meshProg, "aPos");
+      const aNorm = gl.getAttribLocation(this.meshProg, "aNorm");
+      const uColor = gl.getUniformLocation(this.meshProg, "uColor");
+      const uAlpha = gl.getUniformLocation(this.meshProg, "uAlpha");
+
+      const drawMeshList = (list, alpha) => {
+        gl.uniform1f(uAlpha, alpha);
+        for (const m of list) {
+          if (m.count === 0) continue;
+          gl.uniform3fv(uColor, m.color);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.posBuf);
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.normBuf);
+          gl.enableVertexAttribArray(aNorm);
+          gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, m.count);
+        }
+      };
+
+      drawMeshList(this.nucleiMeshes, 1.0);
+      drawMeshList(this.opaqueMeshes, 1.0);
+
+      // 3. Slice planes
+      const drawSlices = () => {
+        if (!this.showSlices) return;
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.useProgram(this.sliceProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(this.sliceProg, "uMVP"), false, mvp);
+        const sPos = gl.getAttribLocation(this.sliceProg, "aPos");
+        const sUV = gl.getAttribLocation(this.sliceProg, "aUV");
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.sliceUVBuf);
+        gl.enableVertexAttribArray(sUV);
+        gl.vertexAttribPointer(sUV, 2, gl.FLOAT, false, 0, 0);
+        const { x: x0, y: y0, z: z0 } = this.slices;
+        // UV (0,0)->(1,1) maps (u=-L..L, v=-L..L) to match 2D slice plots:
+        // X-slice: u=Z, v=Y | Y-slice: u=Z, v=X | Z-slice: u=X, v=Y
+        const planes = [
+          { axis:"X", dist:Math.abs(eyeWorld[0]-x0), verts:[x0,-L,-L, x0,-L,L, x0,L,L, x0,-L,-L, x0,L,L, x0,L,-L] },
+          { axis:"Y", dist:Math.abs(eyeWorld[1]-y0), verts:[-L,y0,-L, -L,y0,L, L,y0,L, -L,y0,-L, L,y0,L, L,y0,-L] },
+          { axis:"Z", dist:Math.abs(eyeWorld[2]-z0), verts:[-L,-L,z0, L,-L,z0, L,L,z0, -L,-L,z0, L,L,z0, -L,L,z0] }
+        ].sort((a, b) => b.dist - a.dist);
+        for (const p of planes) {
+          gl.bindTexture(gl.TEXTURE_2D, this.sliceTextures[p.axis]);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.slicePosBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p.verts), gl.DYNAMIC_DRAW);
+          gl.enableVertexAttribArray(sPos);
+          gl.vertexAttribPointer(sPos, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+        gl.disableVertexAttribArray(sUV);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      };
+
+      drawSlices();
+
+      // 4. Translucent atomic/MO outer surfaces (compensate reflection det=-1 via CW frontFace)
+      if (this.transMeshes.length > 0) {
+        gl.useProgram(this.meshProg);
+        if (this.translucent) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          gl.enable(gl.CULL_FACE);
+          gl.frontFace(gl.CW);
+          gl.cullFace(gl.FRONT);
+          drawMeshList(this.transMeshes, 0.34);
+          gl.cullFace(gl.BACK);
+          drawMeshList(this.transMeshes, 0.48);
+          gl.frontFace(gl.CCW);
+          gl.disable(gl.CULL_FACE);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+        } else {
+          drawMeshList(this.transMeshes, 1.0);
+        }
+      }
+      gl.disableVertexAttribArray(aNorm);
+    }
+  }
+
+  // =========================================================================
+  // 6. 2D SLICE PLOTTING (Z HORIZONTAL ON X & Y SLICES, Y VERTICAL ON X-SLICE)
+  // =========================================================================
+  const SLICE_RES = 128;
+  const offscreen = document.createElement("canvas");
+  offscreen.width = SLICE_RES; offscreen.height = SLICE_RES;
+  const offCtx = offscreen.getContext("2d");
+
+  function renderSlicePanel(panelObj, axis, fixedCoord, otherCoords, L, iso, evalInfo) {
+    const M = SLICE_RES;
+    const step = (2 * L) / M;
+    const stride = M + 1;
+    const heatField = new Float32Array(stride * stride);
+    const fieldA = evalInfo.dual ? new Float32Array(stride * stride) : null;
+    const fieldB = evalInfo.dual ? new Float32Array(stride * stride) : null;
+    let maxAbs = 1e-12;
+
+    // u = horizontal axis, v = vertical axis:
+    // X-slice (YZ): u = Z, v = Y
+    // Y-slice (XZ): u = Z, v = X
+    // Z-slice (XY): u = X, v = Y
+    for (let j = 0; j <= M; j++) {
+      const v = -L + j * step;
+      for (let i = 0; i <= M; i++) {
+        const u = -L + i * step;
+        let x, y, z;
+        if (axis === "X") { x = fixedCoord; y = v; z = u; }
+        else if (axis === "Y") { x = v; y = fixedCoord; z = u; }
+        else { x = u; y = v; z = fixedCoord; }
+
+        const res = evalInfo.evalSlicePoint(x, y, z);
+        const idx = i + stride * j;
+        heatField[idx] = res.heat;
+        if (evalInfo.dual) {
+          fieldA[idx] = res.a;
+          fieldB[idx] = res.b;
+        }
+        const av = Math.abs(res.heat);
+        if (av > maxAbs) maxAbs = av;
+      }
+    }
+
+    const palName = evalInfo.interference ? "interference" : (evalInfo.signed ? "wavefunction" : "density");
+    const imgData = new ImageData(M, M);
+    const texBytes = new Uint8Array(M * M * 4);
+
+    for (let py = 0; py < M; py++) {
+      const gy = M - 1 - py;
+      for (let px = 0; px < M; px++) {
+        const val = 0.25 * (
+          heatField[px + stride*gy] + heatField[px+1 + stride*gy] +
+          heatField[px + stride*(gy+1)] + heatField[px+1 + stride*(gy+1)]
+        );
+        const [r, g, b] = samplePalette(palName, val, maxAbs, evalInfo.signed);
+        const idx = (py * M + px) * 4;
+        imgData.data[idx] = r; imgData.data[idx+1] = g; imgData.data[idx+2] = b; imgData.data[idx+3] = 255;
+
+        const tidx = (gy * M + px) * 4;
+        let contourCol = null;
+        if (evalInfo.dual) {
+          const va = fieldA[px + stride*gy], vb = fieldB[px + stride*gy];
+          if (Math.abs(va - iso) < iso * 0.14 || Math.abs(vb - iso) < iso * 0.14) contourCol = [59, 130, 246];
+          else if (Math.abs(va + iso) < iso * 0.14 || Math.abs(vb + iso) < iso * 0.14) contourCol = [250, 204, 21];
+        } else if (evalInfo.interference) {
+          if (Math.abs(val - iso) < iso * 0.14) contourCol = [74, 222, 128];
+          else if (Math.abs(val + iso) < iso * 0.14) contourCol = [248, 113, 113];
+        } else {
+          if (Math.abs(val - iso) < iso * 0.14) contourCol = [147, 197, 253];
+          else if (evalInfo.signed && Math.abs(val + iso) < iso * 0.14) contourCol = [254, 240, 138];
+        }
+        texBytes[tidx]     = contourCol ? contourCol[0] : r;
+        texBytes[tidx + 1] = contourCol ? contourCol[1] : g;
+        texBytes[tidx + 2] = contourCol ? contourCol[2] : b;
+        texBytes[tidx + 3] = contourCol ? 235 : 92;
+      }
+    }
+
+    const canvas = panelObj.canvas;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const padL = 34, padR = 10, padT = 10, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    ctx.fillStyle = "#0b101b";
+    ctx.fillRect(0, 0, W, H);
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offscreen, padL, padT, plotW, plotH);
+
+    const gxToPx = (gx) => padL + (gx / M) * plotW;
+    const gyToPy = (gy) => padT + (1 - gy / M) * plotH;
+    const wToPx = (w) => padL + ((w + L) / (2 * L)) * plotW;
+    const wToPy = (w) => padT + (1 - (w + L) / (2 * L)) * plotH;
+
+    // Crosshairs
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(wToPx(otherCoords[0]), padT); ctx.lineTo(wToPx(otherCoords[0]), padT + plotH);
+    ctx.moveTo(padL, wToPy(otherCoords[1])); ctx.lineTo(padL + plotW, wToPy(otherCoords[1]));
+    ctx.stroke();
+    ctx.restore();
+
+    const drawContour = (field, thresh, color, dashed) => {
+      const segs = marchingSquaresSegments(field, M, thresh);
+      if (!segs.length) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.0;
+      if (dashed) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i += 4) {
+        ctx.moveTo(gxToPx(segs[i]), gyToPy(segs[i+1]));
+        ctx.lineTo(gxToPx(segs[i+2]), gyToPy(segs[i+3]));
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (evalInfo.dual) {
+      // Positive wavefunction contours = Blue, Negative wavefunction contours = Yellow
+      drawContour(fieldA,  iso, "#60a5fa", false);
+      drawContour(fieldA, -iso, "#facc15", true);
+      drawContour(fieldB,  iso, "#3b82f6", false);
+      drawContour(fieldB, -iso, "#fde047", true);
+    } else if (evalInfo.interference) {
+      // Constructive = Green, Destructive = Red
+      drawContour(heatField,  iso, "#4ade80", false);
+      drawContour(heatField, -iso, "#f87171", true);
+    } else {
+      // Wavefunction / Density: Positive = Blue, Negative = Yellow
+      drawContour(heatField, iso, "#93c5fd", false);
+      if (evalInfo.signed) drawContour(heatField, -iso, "#fde047", true);
+    }
+
+    // Nuclear markers horizontally along Z in X-Slice (YZ) and Y-Slice (XZ)
+    if (axis === "X" || axis === "Y") {
+      const zA = -0.5 * evalInfo.R, zB = 0.5 * evalInfo.R;
+      const cy = wToPy(0);
+      const drawNuc = (zPos, lbl) => {
+        if (Math.abs(zPos) > L) return;
+        const px = wToPx(zPos);
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(px, cy, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0b101b"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillText(lbl, px, cy - 5);
+      };
+      drawNuc(zA, evalInfo.symA);
+      drawNuc(zB, evalInfo.symB);
+    }
+
+    ctx.strokeStyle = "#334466";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+
+    ctx.fillStyle = "#8fa3c4";
+    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const hLab = (axis === "X" || axis === "Y") ? "Z" : "X";
+    const vLab = (axis === "X" || axis === "Z") ? "Y" : "X";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const f of [0, 0.5, 1]) {
+      const v = -L + f * 2 * L;
+      ctx.fillText(v === 0 ? `0 (${hLab})` : v.toFixed(1), padL + f * plotW, padT + plotH + 5);
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const f of [0, 0.5, 1]) {
+      const v = -L + f * 2 * L;
+      ctx.fillText(v === 0 ? vLab : v.toFixed(1), padL - 4, padT + (1 - f) * plotH);
+    }
+
+    panelObj.meta = { L, padL, padT, plotW, plotH, heatField, fieldA, fieldB, M };
+    return { texBytes, maxAbs, palName };
+  }
+
+  // =========================================================================
+  // 7. STATE & UI CONTROLLER
+  // =========================================================================
+  const state = {
+    molId: "N2",
+    displayMode: "dual_ao",
+    nA: 2, lA: 1, mA: 0,
+    nB: 2, lB: 1, mB: 0,
+    phaseB: -1,
+    enWeight: true,
+    R: 1.098 * ANG_TO_BOHR,
+    iso: 0.025,
+    extent: 6.5,
+    x: 0, y: 0, z: 0,
+    showSlices3d: true,
+    translucent: true,
+    showInterference3d: true
+  };
+
+  const moleculeSelect = document.getElementById("moleculeSelect");
+  const displayModeSelect = document.getElementById("displayModeSelect");
+  const pairPresetSelect = document.getElementById("pairPresetSelect");
+  const orbASelect = document.getElementById("orbASelect");
+  const orbBSelect = document.getElementById("orbBSelect");
+  const flipBBtn = document.getElementById("flipBBtn");
+  const enWeightCheck = document.getElementById("enWeightCheck");
+
+  const isoSlider = document.getElementById("isoSlider");
+  const isoLabel = document.getElementById("isoLabel");
+  const bondSlider = document.getElementById("bondSlider");
+  const bondLabel = document.getElementById("bondLabel");
+  const reAngLabel = document.getElementById("reAngLabel");
+  const extentSlider = document.getElementById("extentSlider");
+  const extentLabel = document.getElementById("extentLabel");
+  const xSlider = document.getElementById("xSlider");
+  const ySlider = document.getElementById("ySlider");
+  const zSlider = document.getElementById("zSlider");
+  const xyzLabel = document.getElementById("xyzLabel");
+  const translucentCheck = document.getElementById("translucentCheck");
+  const showInterference3dCheck = document.getElementById("showInterference3dCheck");
+  const showSlices3dCheck = document.getElementById("showSlices3dCheck");
+
+  const view3d = new Diatomic3DView(document.getElementById("canvas3d"));
+  const slicePanels = {
+    X: { axis:"X", canvas:document.getElementById("sliceX"), coordEl:document.getElementById("coordX"), readEl:document.getElementById("readX"), meta:null },
+    Y: { axis:"Y", canvas:document.getElementById("sliceY"), coordEl:document.getElementById("coordY"), readEl:document.getElementById("readY"), meta:null },
+    Z: { axis:"Z", canvas:document.getElementById("sliceZ"), coordEl:document.getElementById("coordZ"), readEl:document.getElementById("readZ"), meta:null }
+  };
+
+  function formatSci(v) {
+    if (v === 0) return "0";
+    if (Math.abs(v) >= 0.005 && Math.abs(v) < 1000) return v.toFixed(4);
+    return v.toExponential(2);
+  }
+
+  function populateMoleculeDropdown() {
+    const homoGrp = document.createElement("optgroup");
+    homoGrp.label = "Homonuclear Diatomics";
+    const heteroGrp = document.createElement("optgroup");
+    heteroGrp.label = "Heteronuclear Diatomics";
+
+    for (const m of MOLECULES) {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = `${m.formula} — ${m.name} (Re = ${m.reA.toFixed(3)} Å)`;
+      (m.homo ? homoGrp : heteroGrp).appendChild(opt);
+    }
+    moleculeSelect.appendChild(homoGrp);
+    moleculeSelect.appendChild(heteroGrp);
+    moleculeSelect.value = state.molId;
+  }
+
+  function populateOrbitalChoices(selectEl, sym, curN, curL, curM) {
+    selectEl.innerHTML = "";
+    const el = ELEMENTS_BY_SYM[sym];
+    const maxN = Math.min(5, Math.max(2, el.subshells[el.subshells.length - 1].n));
+    const list = [];
+    for (let n = 1; n <= maxN; n++) {
+      for (let l = 0; l < n && l <= 2; l++) {
+        const ms = [0];
+        for (let k = 1; k <= l; k++) ms.push(k, -k);
+        for (const m of ms) list.push({ n, l, m });
+      }
+    }
+    for (const o of list) {
+      const opt = document.createElement("option");
+      opt.value = `${o.n},${o.l},${o.m}`;
+      opt.textContent = `${sym} ${getOrbitalLabel(o.n, o.l, o.m)}`;
+      if (o.n === curN && o.l === curL && o.m === curM) opt.selected = true;
+      selectEl.appendChild(opt);
+    }
+  }
+
+  function loadMolecule(molId) {
+    const mol = MOLECULES.find(m => m.id === molId) || MOLECULES[0];
+    state.molId = mol.id;
+    state.R = mol.reA * ANG_TO_BOHR;
+
+    pairPresetSelect.innerHTML = "";
+    let defIdx = 0;
+    mol.pairs.forEach((p, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = p.name;
+      pairPresetSelect.appendChild(opt);
+      if (p.key === mol.defaultKey) defIdx = idx;
+    });
+    pairPresetSelect.value = defIdx;
+    applyPairPreset(mol, defIdx, true);
+  }
+
+  function applyPairPreset(mol, idx, autoBox) {
+    const p = mol.pairs[idx] || mol.pairs[0];
+    state.nA = p.nA; state.lA = p.lA; state.mA = p.mA;
+    state.nB = p.nB; state.lB = p.lB; state.mB = p.mB;
+    state.phaseB = p.phaseB ?? 1;
+
+    populateOrbitalChoices(orbASelect, mol.A, state.nA, state.lA, state.mA);
+    populateOrbitalChoices(orbBSelect, mol.B, state.nB, state.lB, state.mB);
+    if (autoBox) autoFitView();
+    else updateAll();
+  }
+
+  function autoFitView() {
+    const mol = MOLECULES.find(m => m.id === state.molId);
+    const fnA = makeAtomicOrbitalFn(mol.A, state.nA, state.lA, state.mA, 1);
+    const fnB = makeAtomicOrbitalFn(mol.B, state.nB, state.lB, state.mB, state.phaseB);
+    const rA = state.nA * (state.nA + 1.2) * 1.4 / Math.pow(fnA.zeff, 0.72);
+    const rB = state.nB * (state.nB + 1.2) * 1.4 / Math.pow(fnB.zeff, 0.72);
+    state.extent = Math.min(20, Math.max(4.5, Math.round((0.5 * state.R + Math.max(rA, rB)) * 2) / 2));
+    state.iso = suggestIso();
+    syncSliders();
+    updateAll();
+  }
+
+  function getLcaoCoefficients(mol) {
+    if (!state.enWeight || mol.homo) return { cA: Math.SQRT1_2, cB: Math.SQRT1_2 };
+    const chiA = ELEMENTS_BY_SYM[mol.A].en;
+    const chiB = ELEMENTS_BY_SYM[mol.B].en;
+    const dChi = chiB - chiA;
+    const wB = 1 / (1 + Math.exp(-1.1 * dChi));
+    const cB = Math.sqrt(wB);
+    const cA = Math.sqrt(1 - wB);
+    return { cA, cB };
+  }
+
+  function buildEvaluator() {
+    const mol = MOLECULES.find(m => m.id === state.molId);
+    const fnA = makeAtomicOrbitalFn(mol.A, state.nA, state.lA, state.mA, 1);
+    const fnB = makeAtomicOrbitalFn(mol.B, state.nB, state.lB, state.mB, state.phaseB);
+    const halfR = 0.5 * state.R;
+    const S = computeOverlapIntegral(fnA, state.lA, state.mA, fnB, state.lB, state.mB, state.R);
+    const { cA, cB } = getLcaoCoefficients(mol);
+    const mode = state.displayMode;
+
+    const normMO = 1 / Math.sqrt(Math.max(1e-6, cA*cA + cB*cB + 2*cA*cB*S));
+
+    return {
+      mol, symA: mol.A, symB: mol.B, R: state.R, S, cA, cB, fnA, fnB,
+      dual: mode === "dual_ao",
+      interference: mode === "dual_ao" || mode === "overlap_prod",
+      signed: mode !== "lcao_dens",
+      evalSlicePoint(x, y, z) {
+        const va = fnA.eval(x, y, z + halfR);
+        const vb = fnB.eval(x, y, z - halfR);
+        if (mode === "dual_ao") return { heat: va * vb, a: va, b: vb };
+        if (mode === "overlap_prod") return { heat: va * vb };
+        if (mode === "lcao_bond") return { heat: normMO * (cA * va + cB * vb) };
+        const psi = normMO * (cA * va + cB * vb);
+        return { heat: psi * psi };
+      },
+      eval3DPoint(x, y, z) {
+        const va = fnA.eval(x, y, z + halfR);
+        const vb = fnB.eval(x, y, z - halfR);
+        if (mode === "overlap_prod") return va * vb;
+        if (mode === "lcao_bond") return normMO * (cA * va + cB * vb);
+        const psi = normMO * (cA * va + cB * vb);
+        return psi * psi;
+      }
+    };
+  }
+
+  function suggestIso() {
+    const ev = buildEvaluator();
+    const L = state.extent;
+    const M = 18, h = (2 * L) / M;
+    const vals = [];
+    for (let k = 0; k <= M; k++) {
+      const z = -L + k * h;
+      for (let j = 0; j <= M; j++) {
+        const y = -L + j * h;
+        for (let i = 0; i <= M; i++) {
+          const x = -L + i * h;
+          if (ev.dual) {
+            vals.push(Math.abs(ev.fnA.eval(x, y, z + 0.5*state.R)));
+            vals.push(Math.abs(ev.fnB.eval(x, y, z - 0.5*state.R)));
+          } else {
+            vals.push(Math.abs(ev.eval3DPoint(x, y, z)));
+          }
+        }
+      }
+    }
+    vals.sort((a, b) => b - a);
+    const peak = vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.01))] || 0.02;
+    return Math.max(1e-5, Math.min(0.45, peak * 0.24));
+  }
+
+  function syncSliders() {
+    const L = state.extent;
+    state.x = Math.max(-L, Math.min(L, state.x));
+    state.y = Math.max(-L, Math.min(L, state.y));
+    state.z = Math.max(-L, Math.min(L, state.z));
+
+    isoSlider.value = Math.log10(Math.max(1e-6, state.iso)).toFixed(2);
+    isoLabel.textContent = formatSci(state.iso);
+    bondSlider.value = state.R;
+    bondLabel.textContent = `${state.R.toFixed(3)} a₀ (${(state.R / ANG_TO_BOHR).toFixed(3)} Å)`;
+    extentSlider.value = L;
+    extentLabel.textContent = `${L.toFixed(1)} a₀`;
+    xSlider.value = state.x / L;
+    ySlider.value = state.y / L;
+    zSlider.value = state.z / L;
+    xyzLabel.textContent = `(${state.x.toFixed(1)}, ${state.y.toFixed(1)}, ${state.z.toFixed(1)})`;
+  }
+
+  function updateAll() {
+    const ev = buildEvaluator();
+    const mol = ev.mol;
+    const L = state.extent;
+    const iso = state.iso;
+
+    document.getElementById("molNameTitle").textContent = `${mol.formula} — ${mol.name}`;
+    const typeTag = document.getElementById("molTypeTag");
+    typeTag.textContent = mol.homo ? "Homonuclear" : "Heteronuclear";
+    typeTag.className = `tag ${mol.homo ? "homo" : "hetero"}`;
+    document.getElementById("overlapSymTag").textContent = classifyOverlapSymmetry(state.mA, state.mB, ev.S);
+
+    reAngLabel.textContent = `Rₑ = ${mol.reA.toFixed(3)} Å (${(mol.reA * ANG_TO_BOHR).toFixed(3)} a₀)`;
+    document.getElementById("atomALabel").textContent = `Atom A (${mol.A}) at z = -R/2 (Left) · Zeff=${ev.fnA.zeff.toFixed(2)}`;
+    document.getElementById("atomBLabel").textContent = `Atom B (${mol.B}) at z = +R/2 (Right) · Zeff=${ev.fnB.zeff.toFixed(2)}`;
+    flipBBtn.classList.toggle("active", state.phaseB < 0);
+    flipBBtn.textContent = state.phaseB < 0 ? "Atom B Phase: Inverted (−)" : "Atom B Phase: Standard (+)";
+
+    const dChi = Math.abs(ELEMENTS_BY_SYM[mol.B].en - ELEMENTS_BY_SYM[mol.A].en);
+    document.getElementById("molMetrics").innerHTML =
+      `<span>R: <b>${(state.R / ANG_TO_BOHR).toFixed(3)} Å</b></span>` +
+      `<span>Overlap S = <b>${ev.S.toFixed(4)}</b></span>` +
+      `<span>Δχ = <b>${dChi.toFixed(2)}</b></span>` +
+      `<span>Mixing (cA,cB): <b>(${ev.cA.toFixed(2)}, ${ev.cB.toFixed(2)})</b></span>`;
+
+    document.getElementById("nucleiLegend").textContent =
+      `${mol.A} (left, z=-${(0.5*state.R).toFixed(2)}) · ${mol.B} (right, z=+${(0.5*state.R).toFixed(2)})`;
+
+    const N = 38;
+    const h = (2 * L) / N;
+    const strideY = N + 1, strideZ = strideY * strideY;
+    const opaqueMeshes = [];
+    const transMeshes = [];
+
+    const BLUE = [0.22, 0.52, 0.98];
+    const YELLOW = [0.98, 0.80, 0.08];
+    const GREEN = [0.13, 0.78, 0.37];
+    const RED = [0.94, 0.25, 0.25];
+
+    if (ev.dual) {
+      const totalPts = (N + 1) * strideZ;
+      const gridA = new Float32Array(totalPts);
+      const gridB = new Float32Array(totalPts);
+      const gridProd = new Float32Array(totalPts);
+      const halfR = 0.5 * state.R;
+      let peakProd = 0;
+
+      for (let k = 0; k <= N; k++) {
+        const z = -L + k * h;
+        for (let j = 0; j <= N; j++) {
+          const y = -L + j * h;
+          const base = strideY * j + strideZ * k;
+          for (let i = 0; i <= N; i++) {
+            const x = -L + i * h;
+            const va = ev.fnA.eval(x, y, z + halfR);
+            const vb = ev.fnB.eval(x, y, z - halfR);
+            const prod = va * vb;
+            gridA[base + i] = va;
+            gridB[base + i] = vb;
+            gridProd[base + i] = prod;
+            const ap = Math.abs(prod);
+            if (ap > peakProd) peakProd = ap;
+          }
+        }
+      }
+
+      // Blue (+) and Yellow (-) for both wavefunctions
+      transMeshes.push({ ...extractSurfaceNets(gridA, N, L, iso, false), color: BLUE });
+      transMeshes.push({ ...extractSurfaceNets(gridA, N, L, iso, true),  color: YELLOW });
+      transMeshes.push({ ...extractSurfaceNets(gridB, N, L, iso, false), color: BLUE });
+      transMeshes.push({ ...extractSurfaceNets(gridB, N, L, iso, true),  color: YELLOW });
+
+      // Green (constructive) & Red (destructive) 3D interference cores
+      if (state.showInterference3d && peakProd > iso * iso * 1.1) {
+        const prodIso = Math.max(iso * iso * 1.2, peakProd * 0.35);
+        opaqueMeshes.push({ ...extractSurfaceNets(gridProd, N, L, prodIso, false), color: GREEN });
+        opaqueMeshes.push({ ...extractSurfaceNets(gridProd, N, L, prodIso, true),  color: RED });
+      }
+
+      document.getElementById("legend3d").innerHTML =
+        `<span><span class="dot" style="background:#3b82f6;"></span> +ψ</span>` +
+        `<span><span class="dot" style="background:#facc15;"></span> −ψ</span>` +
+        `<span><span class="dot" style="background:#22c55e;"></span> Constructive</span>` +
+        `<span><span class="dot" style="background:#ef4444;"></span> Destructive</span>`;
+    } else if (state.displayMode === "overlap_prod") {
+      const grid = new Float32Array((N + 1) * strideZ);
+      for (let k = 0; k <= N; k++) {
+        const z = -L + k * h;
+        for (let j = 0; j <= N; j++) {
+          const y = -L + j * h;
+          const base = strideY * j + strideZ * k;
+          for (let i = 0; i <= N; i++) {
+            grid[base + i] = ev.eval3DPoint(-L + i * h, y, z);
+          }
+        }
+      }
+      transMeshes.push({ ...extractSurfaceNets(grid, N, L, iso, false), color: GREEN });
+      transMeshes.push({ ...extractSurfaceNets(grid, N, L, iso, true),  color: RED });
+      document.getElementById("legend3d").innerHTML =
+        `<span><span class="dot" style="background:#22c55e;"></span> Constructive (+ψA·ψB)</span>` +
+        `<span><span class="dot" style="background:#ef4444;"></span> Destructive (−ψA·ψB)</span>`;
+    } else {
+      const grid = new Float32Array((N + 1) * strideZ);
+      for (let k = 0; k <= N; k++) {
+        const z = -L + k * h;
+        for (let j = 0; j <= N; j++) {
+          const y = -L + j * h;
+          const base = strideY * j + strideZ * k;
+          for (let i = 0; i <= N; i++) {
+            grid[base + i] = ev.eval3DPoint(-L + i * h, y, z);
+          }
+        }
+      }
+      transMeshes.push({ ...extractSurfaceNets(grid, N, L, iso, false), color: BLUE });
+      if (ev.signed) {
+        transMeshes.push({ ...extractSurfaceNets(grid, N, L, iso, true), color: YELLOW });
+      }
+      document.getElementById("legend3d").innerHTML = ev.signed
+        ? `<span><span class="dot" style="background:#3b82f6;"></span> +ψMO</span><span><span class="dot" style="background:#facc15;"></span> −ψMO</span>`
+        : `<span><span class="dot" style="background:#3b82f6;"></span> |ψMO|²</span>`;
+    }
+
+    view3d.extent = L;
+    view3d.bondR = state.R;
+    view3d.slices = { x: state.x, y: state.y, z: state.z };
+    view3d.showSlices = state.showSlices3d;
+    view3d.translucent = state.translucent;
+    view3d.setMeshes(opaqueMeshes, transMeshes, state.R, L);
+
+    // Crosshair coordinates must match each slice's (u=horiz, v=vert):
+    // X-slice (YZ): horiz=Z, vert=Y | Y-slice (XZ): horiz=Z, vert=X | Z-slice (XY): horiz=X, vert=Y
+    const rX = renderSlicePanel(slicePanels.X, "X", state.x, [state.z, state.y], L, iso, ev);
+    const rY = renderSlicePanel(slicePanels.Y, "Y", state.y, [state.z, state.x], L, iso, ev);
+    const rZ = renderSlicePanel(slicePanels.Z, "Z", state.z, [state.x, state.y], L, iso, ev);
+
+    slicePanels.X.coordEl.textContent = `x = ${state.x.toFixed(2)} a₀`;
+    slicePanels.Y.coordEl.textContent = `y = ${state.y.toFixed(2)} a₀`;
+    slicePanels.Z.coordEl.textContent = `z = ${state.z.toFixed(2)} a₀`;
+
+    view3d.updateSliceTexture("X", rX.texBytes, SLICE_RES);
+    view3d.updateSliceTexture("Y", rY.texBytes, SLICE_RES);
+    view3d.updateSliceTexture("Z", rZ.texBytes, SLICE_RES);
+    view3d.render();
+
+    const maxAbs = Math.max(rX.maxAbs, rY.maxAbs, rZ.maxAbs);
+    const stops = PALETTES[rX.palName].map(c => `rgb(${c[0]},${c[1]},${c[2]})`).join(", ");
+    document.getElementById("cbBar").style.background = `linear-gradient(90deg, ${stops})`;
+    document.getElementById("cbMin").textContent = ev.signed ? `-${formatSci(maxAbs)}` : "0";
+    document.getElementById("cbMax").textContent = formatSci(maxAbs);
+    document.getElementById("cbLegendText").textContent = ev.dual
+      ? "Fill: Green constructive / Red destructive | Contours: Blue +ψ / Yellow −ψ"
+      : (ev.interference
+          ? "Green: constructive | Red: destructive"
+          : (ev.signed ? "Blue: +ψMO | Yellow: −ψMO" : "Blue: |ψMO|²"));
+  }
+
+  for (const axis of ["X", "Y", "Z"]) {
+    const p = slicePanels[axis];
+    const mapEvt = (e) => {
+      if (!p.meta) return null;
+      const { L, padL, padT, plotW, plotH, heatField, fieldA, fieldB, M } = p.meta;
+      const rect = p.canvas.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) * (p.canvas.width / rect.width);
+      const cy = (e.clientY - rect.top) * (p.canvas.height / rect.height);
+      const fx = (cx - padL) / plotW, fy = 1 - (cy - padT) / plotH;
+      if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null;
+      const u = -L + fx * 2 * L, v = -L + fy * 2 * L;
+      const idx = Math.min(M, Math.max(0, Math.round(fx * M))) + (M + 1) * Math.min(M, Math.max(0, Math.round(fy * M)));
+      return { u, v, heat: heatField[idx], a: fieldA ? fieldA[idx] : null, b: fieldB ? fieldB[idx] : null };
+    };
+    p.canvas.addEventListener("pointermove", e => {
+      const hit = mapEvt(e);
+      if (!hit) return;
+      const hName = (axis === "X" || axis === "Y") ? "z" : "x";
+      const vName = (axis === "X" || axis === "Z") ? "y" : "x";
+      p.readEl.textContent = hit.a !== null
+        ? `${hName}=${hit.u.toFixed(2)}, ${vName}=${hit.v.toFixed(2)} | ψA·ψB=${formatSci(hit.heat)}`
+        : `${hName}=${hit.u.toFixed(2)}, ${vName}=${hit.v.toFixed(2)} | f=${formatSci(hit.heat)}`;
+    });
+    p.canvas.addEventListener("mouseleave", () => { p.readEl.textContent = "Hover or click slice to inspect"; });
+    p.canvas.addEventListener("click", e => {
+      const hit = mapEvt(e);
+      if (!hit) return;
+      const L = state.extent;
+      const clamp = val => Math.max(-L, Math.min(L, val));
+      if (axis === "X") { state.z = clamp(hit.u); state.y = clamp(hit.v); }
+      else if (axis === "Y") { state.z = clamp(hit.u); state.x = clamp(hit.v); }
+      else { state.x = clamp(hit.u); state.y = clamp(hit.v); }
+      syncSliders();
+      updateAll();
+    });
+  }
+
+  moleculeSelect.addEventListener("change", () => loadMolecule(moleculeSelect.value));
+  displayModeSelect.addEventListener("change", () => {
+    state.displayMode = displayModeSelect.value;
+    state.iso = suggestIso();
+    syncSliders();
+    updateAll();
+  });
+  pairPresetSelect.addEventListener("change", () => {
+    const mol = MOLECULES.find(m => m.id === state.molId);
+    applyPairPreset(mol, parseInt(pairPresetSelect.value, 10), false);
+  });
+  orbASelect.addEventListener("change", () => {
+    const [n, l, m] = orbASelect.value.split(",").map(Number);
+    state.nA = n; state.lA = l; state.mA = m;
+    updateAll();
+  });
+  orbBSelect.addEventListener("change", () => {
+    const [n, l, m] = orbBSelect.value.split(",").map(Number);
+    state.nB = n; state.lB = l; state.mB = m;
+    updateAll();
+  });
+  flipBBtn.addEventListener("click", () => { state.phaseB *= -1; updateAll(); });
+  enWeightCheck.addEventListener("change", () => { state.enWeight = enWeightCheck.checked; updateAll(); });
+
+  isoSlider.addEventListener("input", () => {
+    state.iso = Math.pow(10, parseFloat(isoSlider.value));
+    isoLabel.textContent = formatSci(state.iso);
+    updateAll();
+  });
+  bondSlider.addEventListener("input", () => {
+    state.R = parseFloat(bondSlider.value);
+    syncSliders();
+    updateAll();
+  });
+  extentSlider.addEventListener("input", () => {
+    state.extent = parseFloat(extentSlider.value);
+    syncSliders();
+    updateAll();
+  });
+  const onSliceSlide = () => {
+    const L = state.extent;
+    state.x = parseFloat(xSlider.value) * L;
+    state.y = parseFloat(ySlider.value) * L;
+    state.z = parseFloat(zSlider.value) * L;
+    syncSliders();
+    updateAll();
+  };
+  xSlider.addEventListener("input", onSliceSlide);
+  ySlider.addEventListener("input", onSliceSlide);
+  zSlider.addEventListener("input", onSliceSlide);
+
+  document.getElementById("resetReBtn").addEventListener("click", () => {
+    const mol = MOLECULES.find(m => m.id === state.molId);
+    state.R = mol.reA * ANG_TO_BOHR;
+    syncSliders();
+    updateAll();
+  });
+  document.getElementById("autoIsoBtn").addEventListener("click", () => {
+    state.iso = suggestIso();
+    syncSliders();
+    updateAll();
+  });
+  document.getElementById("autoExtentBtn").addEventListener("click", autoFitView);
+  document.getElementById("centerSlicesBtn").addEventListener("click", () => {
+    state.x = 0; state.y = 0; state.z = 0;
+    syncSliders();
+    updateAll();
+  });
+  document.getElementById("midZBtn").addEventListener("click", () => {
+    state.z = 0;
+    syncSliders();
+    updateAll();
+  });
+  translucentCheck.addEventListener("change", () => {
+    state.translucent = translucentCheck.checked;
+    view3d.translucent = state.translucent;
+    view3d.render();
+  });
+  showInterference3dCheck.addEventListener("change", () => {
+    state.showInterference3d = showInterference3dCheck.checked;
+    updateAll();
+  });
+  showSlices3dCheck.addEventListener("change", () => {
+    state.showSlices3d = showSlices3dCheck.checked;
+    view3d.showSlices = state.showSlices3d;
+    view3d.render();
+  });
+  window.addEventListener("resize", () => view3d.render());
+
+  populateMoleculeDropdown();
+  loadMolecule("N2");
+})();
+</script>
+</body>
+</html>
